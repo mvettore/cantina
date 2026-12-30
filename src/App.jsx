@@ -40,6 +40,36 @@ const ROW_LABELS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const STORAGE_KEY = "cantina-wines-v3";
 const LOG_KEY = "cantina-log-v1";
 const RACKS_KEY  = "cantina-racks-v2";
+const THEME_KEY  = "cantina-theme-v1";
+
+// ── Palette per i due layout ──
+// "classico": scuro, serif, cards elevate — l'originale.
+// "leggero": chiaro, denso, ispirato a Taccuino Vitae.
+const PALETTES = {
+  classico: {
+    bg: "#180b10", surface: "#241319", surface2: "#2e1a22",
+    border: "#3a2029", borderLight: "#563040",
+    gold: "#d4a85a", goldLight: "#ead0a0",
+    text: "#f0e4d0", textMuted: "#b8a08a", textFaint: "#7a6352",
+    accent: "#8b1e3f",
+  },
+  leggero: {
+    bg: "#ffffff", surface: "#ffffff", surface2: "#f7f7f6",
+    border: "#e6e6e6", borderLight: "#d2d2d0",
+    gold: "#ef7d33", goldLight: "#bf5513",
+    text: "#1d1d1b", textMuted: "#595957", textFaint: "#8c8c8a",
+    accent: "#8c1d2f",
+  },
+};
+
+// Tipografia per layout: il classico è tutto serif, il leggero usa il sans di sistema
+const FONTS = {
+  classico: { display: "'Cinzel', serif", body: "'EB Garamond', serif" },
+  leggero: {
+    display: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    body: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  },
+};
 
 const INITIAL_RACKS = [
   { id: 1, name: "Scaffale 1", rows: 4, cols: 6 },
@@ -358,7 +388,7 @@ const StarRating = ({ value, onChange, readonly }) => (
   </div>
 );
 
-const TypeBadge = ({ type, small }) => {
+const TypeBadge = ({ type, small, font = FONTS.classico.display }) => {
   const c = typeColors[type] || { badge: "#555", text: "#eee" };
   if (!type) return null;
   return (
@@ -366,7 +396,7 @@ const TypeBadge = ({ type, small }) => {
       padding: small ? "1px 7px" : "4px 13px",
       borderRadius: 20,
       fontSize: small ? 14 : 17,
-      fontFamily: "'Cinzel', serif", letterSpacing: small ? 0.5 : 1, fontWeight: 700 }}>
+      fontFamily: font, letterSpacing: small ? 0.5 : 1, fontWeight: 700 }}>
       {type.toUpperCase()}
     </span>
   );
@@ -420,6 +450,8 @@ export default function App() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [storageInfo, setStorageInfo] = useState(null);
+  // Layout: "classico" (scuro, originale) | "leggero" (chiaro, denso)
+  const [theme, setTheme] = useState(() => loadLocal(THEME_KEY, "classico"));
   const [sortBy,  setSortBy]  = useState("name");
   const [sortDir, setSortDir] = useState("desc");
   const [modal,   setModal]   = useState(null);
@@ -1296,30 +1328,22 @@ export default function App() {
   const getWineAtPosition = (rackId, pos) => activeWines.find(w => (w.rackSlots||[]).some(s => s.rackId === rackId && (s.positions||[]).includes(pos)));
 
   // v2 palette: deep wine & champagne — più elegante, meno "rustico marrone"
-  const C = {
-    bg: "#180b10",                 // vino nero profondo
-    surface: "#241319",            // wine surface
-    surface2: "#2e1a22",           // più chiaro, cards elevate
-    border: "#3a2029",             // bordo sottile
-    borderLight: "#563040",        // bordo accentato
-    gold: "#d4a85a",               // champagne gold (meno arancio)
-    goldLight: "#ead0a0",          // gold highlight
-    text: "#f0e4d0",               // cream
-    textMuted: "#b8a08a",          // warm muted
-    textFaint: "#7a6352",          // low emphasis
-    accent: "#8b1e3f",             // wine red (urgenza, highlight)
-  };
+  const light = theme === "leggero";
+  const C = PALETTES[light ? "leggero" : "classico"];
+  const F = FONTS[light ? "leggero" : "classico"];
+  // Ombre: nel layout chiaro quasi assenti, è parte dell'alleggerimento
+  const shadowCard = light ? "0 1px 2px rgba(0,0,0,0.04)" : "0 4px 16px rgba(0,0,0,0.3)";
 
   const inputStyle = {
     background: C.bg, border: `1px solid ${C.border}`, borderRadius: 9,
     color: C.text, padding: "11px 14px", width: "100%",
-    fontFamily: "'EB Garamond', serif", fontSize: 20, outline: "none",
+    fontFamily: F.body, fontSize: 20, outline: "none",
     transition: "border-color 0.2s, box-shadow 0.2s",
     boxShadow: "inset 0 1px 0 rgba(255,255,255,0.02)",
   };
   const labelStyle = {
     color: C.textFaint, fontSize: 12, letterSpacing: 2,
-    fontFamily: "'Cinzel', serif", textTransform: "uppercase", marginBottom: 7, display: "block",
+    fontFamily: F.display, textTransform: "uppercase", marginBottom: 7, display: "block",
     fontWeight: 500,
   };
 
@@ -1327,12 +1351,12 @@ export default function App() {
     <div>
       <div style={{ display: "flex", gap: 3, marginBottom: 3, marginLeft: 24 }}>
         {Array.from({ length: rack.cols }, (_, c) => (
-          <div key={c} style={{ flex: 1, minWidth: 0, textAlign: "center", fontSize: 12, color: C.textFaint, fontFamily: "'Cinzel', serif" }}>{c + 1}</div>
+          <div key={c} style={{ flex: 1, minWidth: 0, textAlign: "center", fontSize: 12, color: C.textFaint, fontFamily: F.display }}>{c + 1}</div>
         ))}
       </div>
       {Array.from({ length: rack.rows }, (_, r) => (
         <div key={r} style={{ display: "flex", alignItems: "center", gap: 3, marginBottom: 3 }}>
-          <div style={{ width: 22, flexShrink: 0, textAlign: "center", fontSize: 13, color: C.textFaint, fontFamily: "'Cinzel', serif", fontWeight: 700 }}>{ROW_LABELS[r]}</div>
+          <div style={{ width: 22, flexShrink: 0, textAlign: "center", fontSize: 13, color: C.textFaint, fontFamily: F.display, fontWeight: 700 }}>{ROW_LABELS[r]}</div>
           {Array.from({ length: rack.cols }, (_, c) => {
             const pos = `${ROW_LABELS[r]}${c + 1}`;
             const isThis = (highlightPositions||[]).includes(pos);
@@ -1343,10 +1367,10 @@ export default function App() {
               <div key={c} title={isThis ? "Qui!" : isOther ? occupant.name : pos} style={{
                 flex: 1, minWidth: 0, height: 28, borderRadius: 4,
                 display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 11, fontFamily: "'Cinzel', serif",
+                fontSize: 11, fontFamily: F.display,
                 background: isThis ? C.gold : isOther ? `${otc.badge}bb` : C.surface,
                 border: isThis ? `2px solid ${C.goldLight}` : isOther ? `1px solid ${otc.bar}` : `1px dashed ${C.border}`,
-                color: isThis ? "#1a0800" : isOther ? otc.text : C.textFaint,
+                color: isThis ? (light ? "#fff" : "#1a0800") : isOther ? otc.text : C.textFaint,
                 fontWeight: isThis ? 900 : 400,
                 boxShadow: isThis ? `0 0 10px ${C.gold}99` : "none",
               }}>
@@ -1380,12 +1404,12 @@ export default function App() {
         </div>
         <div style={{ display: "flex", gap: 3, marginBottom: 3, marginLeft: 28 }}>
           {Array.from({ length: rack.cols }, (_, c) => (
-            <div key={c} style={{ width: 40, textAlign: "center", fontSize: 14, color: C.textFaint, fontFamily: "'Cinzel', serif" }}>{c + 1}</div>
+            <div key={c} style={{ width: 40, textAlign: "center", fontSize: 14, color: C.textFaint, fontFamily: F.display }}>{c + 1}</div>
           ))}
         </div>
         {Array.from({ length: rack.rows }, (_, r) => (
           <div key={r} style={{ display: "flex", alignItems: "center", gap: 3, marginBottom: 3 }}>
-            <div style={{ width: 24, fontSize: 13, color: C.textFaint, fontFamily: "'Cinzel', serif", fontWeight: 700, textAlign: "center" }}>{ROW_LABELS[r]}</div>
+            <div style={{ width: 24, fontSize: 13, color: C.textFaint, fontFamily: F.display, fontWeight: 700, textAlign: "center" }}>{ROW_LABELS[r]}</div>
             {Array.from({ length: rack.cols }, (_, c) => {
               const pos = `${ROW_LABELS[r]}${c + 1}`;
               const occupant = getWineAtPosition(rack.id, pos);
@@ -1398,10 +1422,10 @@ export default function App() {
                 <div key={c} onClick={() => !disabled && togglePos(pos)} style={{
                   width: 40, height: 32, borderRadius: 5,
                   display: "flex", alignItems: "center", justifyContent: "center",
-                  cursor: disabled ? "not-allowed" : "pointer", fontSize: 10, fontFamily: "'Cinzel', serif",
+                  cursor: disabled ? "not-allowed" : "pointer", fontSize: 10, fontFamily: F.display,
                   background: selected ? C.gold : isOtherWine ? "rgba(150,50,50,0.3)" : atLimit ? "rgba(80,80,80,0.2)" : C.surface,
                   border: selected ? `2px solid ${C.goldLight}` : isOtherWine ? "1px solid rgba(180,60,60,0.5)" : `1px dashed ${C.border}`,
-                  color: selected ? "#1a0800" : isOtherWine ? "#c07070" : atLimit ? C.textFaint : C.textFaint,
+                  color: selected ? (light ? "#fff" : "#1a0800") : isOtherWine ? "#c07070" : atLimit ? C.textFaint : C.textFaint,
                   fontWeight: selected ? 700 : 400, opacity: atLimit ? 0.4 : 1, transition: "all 0.12s",
                 }} title={isOtherWine ? `Occupata: ${occupant.name}` : selected ? `Rimuovi ${pos}` : atLimit ? "Limite raggiunto" : pos}>
                   {selected ? "✓" : isOtherWine ? "●" : pos}
@@ -1415,7 +1439,7 @@ export default function App() {
   };
 
   return (
-    <div style={{ height: "100svh", display: "flex", flexDirection: "column", overflow: "hidden", background: C.bg, fontFamily: "'EB Garamond', serif", color: C.text, fontSize: 20 }}>
+    <div style={{ height: "100svh", display: "flex", flexDirection: "column", overflow: "hidden", background: C.bg, fontFamily: F.body, color: C.text, fontSize: 20 }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap');
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1430,20 +1454,20 @@ export default function App() {
         .wine-card { transition: transform 0.2s cubic-bezier(.2,.7,.3,1), box-shadow 0.2s, border-color 0.2s; position: relative; }
         .wine-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: linear-gradient(135deg, transparent 50%, ${C.gold}20 100%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
         .wine-card:hover::before { opacity: 1; }
-        .wine-card:hover { transform: translateY(-3px); box-shadow: 0 14px 32px rgba(0,0,0,0.5) !important; }
-        .btn-gold { background: linear-gradient(135deg, #8a6828, ${C.gold} 50%, #8a6828); color: #1a0800; border: none; border-radius: 9px; padding: 12px 24px; cursor: pointer; font-family: 'Cinzel', serif; font-size: 16px; letter-spacing: 1.5px; font-weight: 700; transition: opacity 0.15s, transform 0.12s, box-shadow 0.15s; white-space: nowrap; box-shadow: 0 4px 14px rgba(212,168,90,0.22); }
+        .wine-card:hover { transform: ${light ? "none" : "translateY(-3px)"}; box-shadow: ${light ? "0 2px 8px rgba(0,0,0,0.08)" : "0 14px 32px rgba(0,0,0,0.5)"} !important; }
+        .btn-gold { background: ${light ? C.gold : `linear-gradient(135deg, #8a6828, ${C.gold} 50%, #8a6828)`}; color: ${light ? "#fff" : "#1a0800"}; border: none; border-radius: 9px; padding: 12px 24px; cursor: pointer; font-family: ${F.display}; font-size: 16px; letter-spacing: ${light ? "0.5px" : "1.5px"}; font-weight: 700; transition: opacity 0.15s, transform 0.12s, box-shadow 0.15s; white-space: nowrap; box-shadow: ${light ? "0 1px 3px rgba(0,0,0,0.12)" : "0 4px 14px rgba(212,168,90,0.22)"}; }
         .btn-gold:hover { opacity: 0.95; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(212,168,90,0.32); }
-        .btn-ghost { background: transparent; color: ${C.textMuted}; border: 1px solid ${C.border}; border-radius: 9px; padding: 11px 22px; cursor: pointer; font-family: 'Cinzel', serif; font-size: 16px; letter-spacing: 1px; transition: border-color 0.18s, color 0.18s, background 0.18s; white-space: nowrap; }
+        .btn-ghost { background: transparent; color: ${C.textMuted}; border: 1px solid ${C.border}; border-radius: 9px; padding: 11px 22px; cursor: pointer; font-family: ${F.display}; font-size: 16px; letter-spacing: 1px; transition: border-color 0.18s, color 0.18s, background 0.18s; white-space: nowrap; }
         .btn-ghost:hover { border-color: ${C.gold}; color: ${C.gold}; background: rgba(212,168,90,0.05); }
-        .btn-sm { background: ${C.surface2}; color: ${C.textMuted}; border: 1px solid ${C.border}; border-radius: 7px; padding: 8px 16px; cursor: pointer; font-family: 'Cinzel', serif; font-size: 15px; letter-spacing: 1px; transition: all 0.18s; }
+        .btn-sm { background: ${C.surface2}; color: ${C.textMuted}; border: 1px solid ${C.border}; border-radius: 7px; padding: 8px 16px; cursor: pointer; font-family: ${F.display}; font-size: 15px; letter-spacing: 1px; transition: all 0.18s; }
         .btn-sm:hover { color: ${C.gold}; border-color: ${C.gold}; }
-        .btn-danger { background: transparent; color: #c07070; border: 1px solid #804040; border-radius: 9px; padding: 10px 16px; cursor: pointer; font-family: 'Cinzel', serif; font-size: 15px; letter-spacing: 1px; transition: background 0.15s, color 0.15s; }
+        .btn-danger { background: transparent; color: #c07070; border: 1px solid #804040; border-radius: 9px; padding: 10px 16px; cursor: pointer; font-family: ${F.display}; font-size: 15px; letter-spacing: 1px; transition: background 0.15s, color 0.15s; }
         .btn-danger:hover { background: rgba(180,60,60,0.15); color: #e09090; }
-        .tab-btn { background: none; border: 1px solid transparent; cursor: pointer; padding: 5px 11px; border-radius: 20px; font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 1px; transition: all 0.18s; }
+        .tab-btn { background: none; border: 1px solid transparent; cursor: pointer; padding: 5px 11px; border-radius: 20px; font-family: ${F.display}; font-size: 12px; letter-spacing: 1px; transition: all 0.18s; }
         .tab-btn:hover { color: ${C.gold}; }
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: flex; align-items: flex-end; justify-content: center; z-index: 200; padding-top: env(safe-area-inset-top, 44px); overflow: hidden; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
         @media (min-width: 600px) { .modal-overlay { align-items: center; padding: 8px; } }
-        .modal-box { background: linear-gradient(180deg, ${C.surface} 0%, ${C.surface2} 100%); border: 1px solid ${C.border}; border-radius: 16px; width: 100%; max-width: min(98vw, 1100px); max-height: 96svh; overflow-y: auto; -webkit-overflow-scrolling: touch; box-shadow: 0 40px 100px rgba(0,0,0,0.7), 0 0 0 1px rgba(212,168,90,0.06) inset; animation: fadeUp 0.24s cubic-bezier(.2,.7,.3,1); padding-bottom: env(safe-area-inset-bottom, 16px); }
+        .modal-box { background: linear-gradient(180deg, ${C.surface} 0%, ${C.surface2} 100%); border: 1px solid ${C.border}; border-radius: 16px; width: 100%; max-width: min(98vw, 1100px); max-height: 96svh; overflow-y: auto; -webkit-overflow-scrolling: touch; box-shadow: ${light ? "0 20px 60px rgba(0,0,0,0.18)" : "0 40px 100px rgba(0,0,0,0.7), 0 0 0 1px rgba(212,168,90,0.06) inset"}; animation: fadeUp 0.24s cubic-bezier(.2,.7,.3,1); padding-bottom: env(safe-area-inset-bottom, 16px); }
         @keyframes fadeUp { from { opacity:0; transform: translateY(18px) scale(0.97); } to { opacity:1; transform: none; } }
 
         @media (max-width: 600px) {
@@ -1455,13 +1479,13 @@ export default function App() {
         }
         @keyframes spin { to { transform: rotate(360deg); } }
         .rack-card { background: ${C.surface2}; border: 1px solid ${C.border}; border-radius: 12px; overflow: hidden; }
-        .action-btn { flex: 1; background: none; border: none; cursor: pointer; padding: 10px; font-family: 'Cinzel', serif; font-size: 15px; letter-spacing: 1px; transition: color 0.15s, background 0.15s; }
+        .action-btn { flex: 1; background: none; border: none; cursor: pointer; padding: 10px; font-family: ${F.display}; font-size: 15px; letter-spacing: 1px; transition: color 0.15s, background 0.15s; }
 
         /* scan button */
         .btn-scan {
           display: flex; align-items: center; justify-content: center; gap: 8px;
           min-width: 0; padding: 10px 12px; border-radius: 8px; cursor: pointer;
-          font-family: 'Cinzel', serif; font-size: 13px; font-weight: 600; letter-spacing: 1px;
+          font-family: ${F.display}; font-size: 13px; font-weight: 600; letter-spacing: 1px;
           border: 2px dashed ${C.gold};
           background: rgba(201,149,58,0.07);
           color: ${C.gold}; transition: all 0.2s;
@@ -1508,15 +1532,18 @@ export default function App() {
                   minWidth: 18, height: 18, padding: "0 5px",
                   background: C.accent, color: "#fff", borderRadius: 10,
                   display: "flex", alignItems: "center", justifyContent: "center",
-                  fontFamily: "'Cinzel', serif", fontSize: 11, fontWeight: 700,
+                  fontFamily: F.display, fontSize: 11, fontWeight: 700,
                   border: `2px solid ${C.surface}`, boxSizing: "content-box",
                 }}>{urgentCount}</span>
               )}
             </button>
 
             {/* Vinario wordmark — sempre centrato */}
-            <div style={{ padding: "16px 0 14px", textAlign: "center" }}>
-              <div style={{
+            <div style={{ padding: light ? "12px 0 10px" : "16px 0 14px", textAlign: "center" }}>
+              <div style={light ? {
+                fontFamily: F.display, fontSize: 21, fontWeight: 700, letterSpacing: 5,
+                color: C.text, textTransform: "uppercase", userSelect: "none",
+              } : {
                 fontFamily: "'Cormorant Garamond', 'Cinzel', serif",
                 fontSize: 30, fontWeight: 300, letterSpacing: 12,
                 color: C.goldLight,
@@ -1527,9 +1554,9 @@ export default function App() {
                 textTransform: "none",
                 userSelect: "none",
               }}>Vinario</div>
-              {/* Ornamento decorativo sotto il wordmark */}
+              {/* Ornamento decorativo sotto il wordmark — solo nel layout classico */}
               <div style={{
-                display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+                display: light ? "none" : "flex", alignItems: "center", justifyContent: "center", gap: 8,
                 marginTop: 2, opacity: 0.85,
               }}>
                 <div style={{
@@ -1557,7 +1584,7 @@ export default function App() {
                 <div style={{
                   position: "absolute", top: "100%", right: 10, zIndex: 51,
                   background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10,
-                  boxShadow: "0 14px 40px rgba(0,0,0,0.55)",
+                  boxShadow: light ? "0 10px 30px rgba(0,0,0,0.12)" : "0 14px 40px rgba(0,0,0,0.55)",
                   minWidth: 240, padding: 6, marginTop: 4,
                   animation: "fadeUp 0.15s ease",
                 }}>
@@ -1572,7 +1599,7 @@ export default function App() {
                         display: "flex", alignItems: "center", gap: 10, width: "100%",
                         background: "rgba(154,80,80,0.15)", border: "1px solid rgba(154,80,80,0.4)",
                         borderRadius: 7, padding: "11px 13px", cursor: "pointer",
-                        color: "#d08080", fontFamily: "'Cinzel', serif", fontSize: 13,
+                        color: "#d08080", fontFamily: F.display, fontSize: 13,
                         letterSpacing: 1, fontWeight: 700, textAlign: "left",
                         transition: "all 0.15s",
                       }}
@@ -1599,7 +1626,7 @@ export default function App() {
                         border: `1px solid ${active ? "rgba(201,149,58,0.4)" : "transparent"}`,
                         borderRadius: 7, padding: "11px 13px", cursor: "pointer",
                         color: active ? C.gold : C.textMuted,
-                        fontFamily: "'Cinzel', serif", fontSize: 13, letterSpacing: 1.5, fontWeight: active ? 700 : 400,
+                        fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, fontWeight: active ? 700 : 400,
                         textAlign: "left", marginTop: 2, transition: "all 0.15s",
                       }}
                         onMouseEnter={e => { if (!active) { e.currentTarget.style.background = "rgba(201,149,58,0.07)"; e.currentTarget.style.color = C.gold; } }}
@@ -1621,7 +1648,7 @@ export default function App() {
                       background: "transparent", border: "1px solid transparent",
                       borderRadius: 7, padding: "11px 13px", cursor: "pointer",
                       color: C.textMuted,
-                      fontFamily: "'Cinzel', serif", fontSize: 13, letterSpacing: 1.5,
+                      fontFamily: F.display, fontSize: 13, letterSpacing: 1.5,
                       textAlign: "left", marginTop: 2, transition: "all 0.15s",
                     }}
                     onMouseEnter={e => { e.currentTarget.style.background = "rgba(201,149,58,0.07)"; e.currentTarget.style.color = C.gold; }}
@@ -1640,7 +1667,7 @@ export default function App() {
                       background: "transparent", border: "1px solid transparent",
                       borderRadius: 7, padding: "11px 13px", cursor: "pointer",
                       color: C.textMuted,
-                      fontFamily: "'Cinzel', serif", fontSize: 13, letterSpacing: 1.5,
+                      fontFamily: F.display, fontSize: 13, letterSpacing: 1.5,
                       textAlign: "left", marginTop: 2, transition: "all 0.15s",
                     }}
                     onMouseEnter={e => { e.currentTarget.style.background = "rgba(201,149,58,0.07)"; e.currentTarget.style.color = C.gold; }}
@@ -1656,7 +1683,7 @@ export default function App() {
                       background: "transparent", border: "1px solid transparent",
                       borderRadius: 7, padding: "11px 13px", cursor: "pointer",
                       color: C.textMuted,
-                      fontFamily: "'Cinzel', serif", fontSize: 13, letterSpacing: 1.5,
+                      fontFamily: F.display, fontSize: 13, letterSpacing: 1.5,
                       textAlign: "left", marginTop: 2, transition: "all 0.15s",
                     }}
                     onMouseEnter={e => { e.currentTarget.style.background = "rgba(122,186,138,0.1)"; e.currentTarget.style.color = "#a0d0a8"; }}
@@ -1690,13 +1717,37 @@ export default function App() {
                       background: "transparent", border: "1px solid transparent",
                       borderRadius: 7, padding: "11px 13px", cursor: "pointer",
                       color: C.textMuted,
-                      fontFamily: "'Cinzel', serif", fontSize: 13, letterSpacing: 1.5,
+                      fontFamily: F.display, fontSize: 13, letterSpacing: 1.5,
                       textAlign: "left", marginTop: 2, transition: "all 0.15s",
                     }}
                     onMouseEnter={e => { e.currentTarget.style.background = "rgba(201,149,58,0.07)"; e.currentTarget.style.color = C.gold; }}
                     onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = C.textMuted; }}>
                     <span style={{ fontSize: 16 }}>📦</span>
                     <span style={{ flex: 1 }}>ESPORTA BACKUP</span>
+                  </button>
+
+                  {/* Interruttore layout: Classico (scuro) ⇄ Leggero (chiaro) */}
+                  <div style={{ height: 1, background: C.border, margin: "6px 2px" }} />
+                  <button onClick={() => {
+                    const next = light ? "classico" : "leggero";
+                    setTheme(next); saveLocal(THEME_KEY, next); setMenuOpen(false);
+                    showToast(next === "leggero" ? "🤍 Layout leggero" : "🍷 Layout classico");
+                  }}
+                    style={{
+                      display: "flex", alignItems: "center", gap: 12, width: "100%",
+                      background: "transparent", border: "1px solid transparent",
+                      borderRadius: 7, padding: "11px 13px", cursor: "pointer",
+                      color: C.textMuted,
+                      fontFamily: F.display, fontSize: 13, letterSpacing: 1.5,
+                      textAlign: "left", marginTop: 2, transition: "all 0.15s",
+                    }}
+                    onMouseEnter={e => { e.currentTarget.style.background = "rgba(201,149,58,0.07)"; e.currentTarget.style.color = C.gold; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = C.textMuted; }}>
+                    <span style={{ fontSize: 16 }}>{light ? "🍷" : "🤍"}</span>
+                    <span style={{ flex: 1 }}>LAYOUT {light ? "CLASSICO" : "LEGGERO"}</span>
+                    <span style={{ fontSize: 10, color: C.textFaint, letterSpacing: 0 }}>
+                      ora: {light ? "leggero" : "classico"}
+                    </span>
                   </button>
 
                   {/* Footer: versione + storage */}
@@ -1739,15 +1790,86 @@ export default function App() {
         const showChipBar = hasSearch || activeFiltersCount > 0;
         return (
         <div style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "hidden" }}>
+        {/* ── Layout leggero: ricerca sempre visibile + chip tipologia (stile Taccuino Vitae) ── */}
+        {light && (
+          <div style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, flexShrink: 0 }}>
+            <div style={{ padding: "10px 14px 8px", position: "relative" }}>
+              <span style={{
+                position: "absolute", left: 26, top: "50%", transform: "translateY(-50%)",
+                color: C.textFaint, fontSize: 15, pointerEvents: "none",
+              }}>🔍</span>
+              <input
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Cerca vini, produttori, denominazioni…"
+                style={{
+                  width: "100%", boxSizing: "border-box",
+                  background: C.surface2, border: `1px solid ${C.border}`,
+                  borderRadius: 24, color: C.text,
+                  padding: "11px 38px 11px 40px",
+                  fontFamily: F.body, fontSize: 16, outline: "none",
+                }} />
+              {search && (
+                <button onClick={() => setSearch("")} aria-label="Pulisci ricerca" style={{
+                  position: "absolute", right: 24, top: "50%", transform: "translateY(-50%)",
+                  background: C.border, border: "none", borderRadius: "50%",
+                  width: 20, height: 20, cursor: "pointer", color: C.textMuted,
+                  fontSize: 11, display: "flex", alignItems: "center", justifyContent: "center",
+                }}>✕</button>
+              )}
+            </div>
+            {/* Chip tipologia a scorrimento orizzontale */}
+            <div style={{ display: "flex", gap: 6, overflowX: "auto", padding: "0 14px 10px", scrollbarWidth: "none" }}>
+              {["Tutti", ...WINE_TYPES].map(tp => {
+                const on = filterType === tp;
+                return (
+                  <button key={tp} onClick={() => setFilterType(tp)} style={{
+                    flexShrink: 0, cursor: "pointer",
+                    background: on ? C.gold : C.surface,
+                    border: `1px solid ${on ? C.gold : C.border}`,
+                    color: on ? "#fff" : C.textMuted,
+                    borderRadius: 20, padding: "6px 14px",
+                    fontFamily: F.display, fontSize: 13, fontWeight: on ? 600 : 400,
+                    whiteSpace: "nowrap",
+                  }}>{tp === "Tutti" ? "Tutto" : tp}</button>
+                );
+              })}
+            </div>
+            {/* Riga azioni: Filtri · Ordina · conteggio */}
+            <div style={{
+              display: "flex", alignItems: "center", gap: 18,
+              padding: "0 14px 10px", fontFamily: F.display, fontSize: 14,
+            }}>
+              <button onClick={() => setFiltersOpen(true)} style={{
+                background: "none", border: "none", cursor: "pointer", padding: 0,
+                color: activeFiltersCount > 0 ? C.gold : C.textMuted,
+                fontFamily: F.display, fontSize: 14, display: "flex", alignItems: "center", gap: 6,
+              }}>
+                ⚙ Filtri{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ""}
+              </button>
+              <button onClick={() => setSortDir(d => d === "asc" ? "desc" : "asc")} style={{
+                background: "none", border: "none", cursor: "pointer", padding: 0,
+                color: C.textMuted, fontFamily: F.display, fontSize: 14,
+                display: "flex", alignItems: "center", gap: 6,
+              }}>
+                ↕ Ordina
+              </button>
+              <span style={{ marginLeft: "auto", color: C.textFaint, fontSize: 13 }}>
+                <strong style={{ color: C.gold }}>{filteredGrouped.length}</strong> voci
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Chip bar: compare solo se c'è una ricerca attiva o filtri attivi */}
-        {showChipBar && (
+        {!light && showChipBar && (
           <div style={{
             padding: "10px 14px", background: C.surface, borderBottom: `1px solid ${C.border}`,
             display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", flexShrink: 0,
           }}>
             {hasSearch && (
               <span onClick={() => setSearch("")} style={{
-                fontSize: 11, color: C.gold, fontFamily: "'Cinzel', serif", letterSpacing: 1,
+                fontSize: 11, color: C.gold, fontFamily: F.display, letterSpacing: 1,
                 background: "rgba(212,168,90,0.12)", border: "1px solid rgba(212,168,90,0.35)",
                 borderRadius: 14, padding: "4px 12px", cursor: "pointer", whiteSpace: "nowrap",
               }} title="Rimuovi ricerca">
@@ -1759,7 +1881,7 @@ export default function App() {
                 setFilterType("Tutti"); setFilterGrape(null); setFilterRegion(null);
                 setFilterAging("Tutti"); setFilterUnracked(false); setFilterUrgent(false); setFilterHouse(null);
               }} style={{
-                fontSize: 11, color: C.gold, fontFamily: "'Cinzel', serif", letterSpacing: 1,
+                fontSize: 11, color: C.gold, fontFamily: F.display, letterSpacing: 1,
                 background: "rgba(212,168,90,0.12)", border: "1px solid rgba(212,168,90,0.35)",
                 borderRadius: 14, padding: "4px 12px", cursor: "pointer", whiteSpace: "nowrap",
               }} title="Rimuovi tutti i filtri">
@@ -1784,16 +1906,16 @@ export default function App() {
               background: `linear-gradient(180deg, ${C.surface} 0%, ${C.surface2} 100%)`,
               border: `1px solid ${C.border}`, borderRadius: 12,
               padding: "14px 16px 12px", marginBottom: 18,
-              boxShadow: "0 4px 16px rgba(0,0,0,0.25)",
+              boxShadow: shadowCard,
             }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-                <div style={{ fontFamily: "'Cinzel', serif", fontSize: 12, color: C.gold, letterSpacing: 2, fontWeight: 700 }}>
+                <div style={{ fontFamily: F.display, fontSize: 12, color: C.gold, letterSpacing: 2, fontWeight: 700 }}>
                   🍷 DA APRIRE STASERA
                 </div>
                 {tonightFilteredPicks.length < tonightPicks.length && (
                   <button onClick={() => setTonightHouse(null)} style={{
                     background: "none", border: "none", color: C.textFaint,
-                    cursor: "pointer", fontSize: 10, fontFamily: "'Cinzel', serif", letterSpacing: 1,
+                    cursor: "pointer", fontSize: 10, fontFamily: F.display, letterSpacing: 1,
                   }}>✕ filtro casa</button>
                 )}
               </div>
@@ -1839,10 +1961,10 @@ export default function App() {
                             style={{ flexShrink: 0, width: 32, height: 42, objectFit: "cover", borderRadius: 3, border: `1px solid ${C.border}` }} />
                         )}
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontFamily: "'Cinzel', serif", fontSize: 13, color: C.text, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <div style={{ fontFamily: F.display, fontSize: 13, color: C.text, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {wine.name}
                           </div>
-                          <div style={{ fontFamily: "'Cinzel', serif", fontSize: 11, color: C.textFaint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 1 }}>
+                          <div style={{ fontFamily: F.display, fontSize: 11, color: C.textFaint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 1 }}>
                             {[wine.producer, wine.year].filter(Boolean).join(" · ")} · <em style={{ color: aging?.c || C.textFaint }}>{reason}</em>
                           </div>
                         </div>
@@ -1858,10 +1980,12 @@ export default function App() {
           {filtered.length === 0 ? (
             <div style={{ textAlign: "center", padding: "80px 20px", color: C.textFaint }}>
               <div style={{ fontSize: 48, marginBottom: 14, opacity: 0.4 }}>🍷</div>
-              <p style={{ fontFamily: "'Cinzel', serif", letterSpacing: 2, fontSize: 15 }}>{activeWines.length===0?"LA CANTINA È VUOTA":"NESSUN RISULTATO"}</p>
+              <p style={{ fontFamily: F.display, letterSpacing: 2, fontSize: 15 }}>{activeWines.length===0?"LA CANTINA È VUOTA":"NESSUN RISULTATO"}</p>
             </div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", gap: 18 }}>
+            <div style={light
+              ? { display: "flex", flexDirection: "column" }
+              : { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", gap: 18 }}>
               {filteredGrouped.map(group => {
                 const wine = group.wines[0]; // rappresentativa = più recente
                 const isGroup = group.wines.length > 1;
@@ -1879,6 +2003,79 @@ export default function App() {
                 const urgent = ag?.s === "Declino" || ag?.s === "Maturo";
                 const urgentBorder = ag?.s === "Declino" ? "#9a5050" : "#b07030";
                 const urgentWidth  = ag?.s === "Maturo" ? "2px" : "1px";
+                const openCard = () => {
+                  if (isGroup) { setVerticaleOpen(group); return; }
+                  setEditing({...wine}); setViewFromPos(null); setEnrichData(null); setEnrichError(null); setEstimatedValue(null); setModal("view");
+                };
+
+                // ── Riga densa (layout leggero) ──
+                if (light) {
+                  const photo = (wine.photos || []).find(isValidPhoto);
+                  const meta = [
+                    wine.region,
+                    wine.type,
+                    wine.price ? `€ ${wine.price}` : null,
+                  ].filter(Boolean).join(" · ");
+                  return (
+                    <div key={isGroup ? group.key : wine.id} onClick={openCard} style={{
+                      display: "flex", alignItems: "center", gap: 12,
+                      padding: "11px 2px", cursor: "pointer",
+                      borderBottom: `1px solid ${C.border}`,
+                      borderLeft: urgent ? `3px solid ${urgentBorder}` : "3px solid transparent",
+                      paddingLeft: 9,
+                    }}>
+                      {/* Miniatura 44px */}
+                      <div style={{
+                        width: 44, height: 44, flexShrink: 0, borderRadius: 6, overflow: "hidden",
+                        background: C.surface2, border: `1px solid ${C.border}`,
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                      }}>
+                        {photo
+                          ? <img src={photo} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                          : <span style={{ fontSize: 17, opacity: 0.35 }}>🍷</span>}
+                      </div>
+
+                      {/* Testo */}
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{
+                          fontFamily: F.display, fontSize: 14, fontWeight: 700, color: C.text,
+                          textTransform: "uppercase", letterSpacing: 0.2, lineHeight: 1.25,
+                        }}>
+                          {wine.name}{!isGroup && wine.year ? ` ${wine.year}` : ""}
+                          {isGroup && groupYearsMin != null ? ` ${groupYearsMin}–${groupYearsMax}` : ""}
+                        </div>
+                        {wine.producer && (
+                          <div style={{ fontFamily: F.body, fontSize: 14, color: C.textMuted, marginTop: 1,
+                            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {wine.producer}
+                          </div>
+                        )}
+                        {meta && (
+                          <div style={{ fontFamily: F.body, fontSize: 13, color: C.textFaint, marginTop: 1,
+                            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {meta}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Indicatori a destra: bottiglie + maturazione */}
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
+                        <span style={{
+                          background: groupTotalBt === 0 ? "#f2dede" : C.gold,
+                          color: groupTotalBt === 0 ? "#8c1d2f" : "#fff",
+                          borderRadius: 5, padding: "2px 8px",
+                          fontFamily: F.display, fontSize: 13, fontWeight: 700,
+                        }}>{groupTotalBt}</span>
+                        {ag && (
+                          <span title={ag.s} style={{ fontSize: 13, lineHeight: 1 }}>
+                            {ag.s === "Giovane" ? "🌱" : ag.s === "Apice" ? "⭐" : ag.s === "Maturo" ? "🍂" : "📉"}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                }
+
                 return (
                   <div key={isGroup ? group.key : wine.id} className="wine-card" style={{
                     background: `linear-gradient(180deg, ${C.surface} 0%, ${C.surface2} 100%)`,
@@ -1911,15 +2108,15 @@ export default function App() {
                         <div>
                           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:6}}>
                             <FitText text={wine.name} maxSize={20} minSize={12}
-                              style={{fontFamily:"'Cinzel',serif",fontWeight:700,color:C.text,lineHeight:1.2,flex:1,minWidth:0}} />
+                              style={{fontFamily:F.display,fontWeight:700,color:C.text,lineHeight:1.2,flex:1,minWidth:0}} />
                             <span style={{
                               background:groupTotalBt===0?"rgba(180,60,60,0.25)":groupTotalBt<=2?"rgba(180,150,60,0.25)":"rgba(60,150,60,0.2)",
                               color:groupTotalBt===0?"#d07070":groupTotalBt<=2?"#c0b040":"#70c070",
                               padding:"1px 8px",borderRadius:20,fontSize:16,flexShrink:0,
-                              fontFamily:"'Cinzel',serif",fontWeight:700,
+                              fontFamily:F.display,fontWeight:700,
                             }}>{groupTotalBt}bt</span>
                           </div>
-                          <div style={{fontFamily:"'Cinzel',serif",fontSize:13,color:C.textMuted,fontWeight:400,marginTop:2,
+                          <div style={{fontFamily:F.display,fontSize:13,color:C.textMuted,fontWeight:400,marginTop:2,
                             minHeight:"1.3em",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                             {wine.denomination||""}
                           </div>
@@ -1927,7 +2124,7 @@ export default function App() {
 
                         {/* Blocco mid: produttore · anno/e (+ prezzo) */}
                         <div>
-                          <p style={{fontFamily:"'Cinzel',serif",fontSize:16,
+                          <p style={{fontFamily:F.display,fontSize:16,
                             color:C.text,margin:0,lineHeight:1.3,
                             overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                             {isGroup
@@ -1936,7 +2133,7 @@ export default function App() {
                             }
                           </p>
                           {!isGroup && wine.price && (
-                            <p style={{fontFamily:"'Cinzel',serif",fontSize:14,color:C.textMuted,margin:"2px 0 0"}}>€{wine.price}</p>
+                            <p style={{fontFamily:F.display,fontSize:14,color:C.textMuted,margin:"2px 0 0"}}>€{wine.price}</p>
                           )}
                         </div>
 
@@ -1949,7 +2146,7 @@ export default function App() {
                               const emo = wag?.s === "Giovane" ? "🌱" : wag?.s === "Apice" ? "⭐" : wag?.s === "Maturo" ? "🍂" : wag?.s === "Declino" ? "📉" : "";
                               return (
                                 <span key={w.id} style={{
-                                  fontSize: 11, color: wc, fontFamily: "'Cinzel', serif", fontWeight: 700,
+                                  fontSize: 11, color: wc, fontFamily: F.display, fontWeight: 700,
                                   background: `${wc}12`, border: `1px solid ${wc}45`,
                                   borderRadius: 14, padding: "2px 7px", whiteSpace: "nowrap",
                                 }}>
@@ -1966,7 +2163,7 @@ export default function App() {
                                 // Nessuno scaffale: mostra la location se presente
                                 if(wine.location){
                                   return(
-                                    <span style={{fontSize:12,color:C.gold,fontFamily:"'Cinzel',serif",
+                                    <span style={{fontSize:12,color:C.gold,fontFamily:F.display,
                                       background:"rgba(212,168,90,0.08)",border:`1px dashed rgba(212,168,90,0.4)`,
                                       borderRadius:20,padding:"2px 8px",fontWeight:600}}>
                                       📍 {wine.location}
@@ -1983,7 +2180,7 @@ export default function App() {
                               const extraSlots=slotsWithPos.length-1;
                               const abbr=sr.name.split(/\s+/).map(w=>w.length<=2?w.toUpperCase():w[0].toUpperCase()).join("");
                               return(
-                                <span style={{fontSize:12,color:C.gold,fontFamily:"'Cinzel',serif",
+                                <span style={{fontSize:12,color:C.gold,fontFamily:F.display,
                                   background:"rgba(201,149,58,0.1)",border:`1px solid rgba(201,149,58,0.2)`,
                                   borderRadius:20,padding:"2px 8px",fontWeight:600}}>
                                   🗄 {abbr} {posLabel}{extraSlots>0?` +${extraSlots}`:""}
@@ -1997,7 +2194,7 @@ export default function App() {
                                 ? `${wine.year+pf}–${wine.year+pt}`
                                 : `${age}a`;
                               return(
-                                <span style={{fontSize:12,color:ag.c,fontFamily:"'Cinzel',serif",fontWeight:700,
+                                <span style={{fontSize:12,color:ag.c,fontFamily:F.display,fontWeight:700,
                                   background:`${ag.c}12`,border:`1px solid ${ag.c}35`,
                                   borderRadius:20,padding:"2px 8px"}}>
                                   {ag.s==="Giovane"?"🌱":ag.s==="Apice"?"⭐":ag.s==="Maturo"?"🍂":"📉"} {label}
@@ -2024,7 +2221,7 @@ export default function App() {
         <div style={{ flex: 1, overflowY: "auto", padding: "20px 16px", paddingBottom: 100 }}>
           <div style={{ marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <h2 style={{ fontFamily: "'Cinzel', serif", fontSize: 20, color: C.gold, letterSpacing: 2, marginBottom: 6 }}>I MIEI SCAFFALI</h2>
+              <h2 style={{ fontFamily: F.display, fontSize: 20, color: C.gold, letterSpacing: 2, marginBottom: 6 }}>I MIEI SCAFFALI</h2>
               <p style={{ fontSize: 15, color: C.textMuted, fontStyle: "italic" }}>Ogni cella è una posizione A1, B3… Clicca su una bottiglia per i dettagli.</p>
             </div>
             <button onClick={() => { setEditingRack(emptyRack()); setRackModal("add"); }}
@@ -2035,7 +2232,7 @@ export default function App() {
           {racks.length === 0 && (
             <div style={{ textAlign: "center", padding: "60px 20px", color: C.textFaint }}>
               <div style={{ fontSize: 44, marginBottom: 12, opacity: 0.4 }}>🗄</div>
-              <p style={{ fontFamily: "'Cinzel', serif", letterSpacing: 2, fontSize: 15 }}>NESSUNO SCAFFALE CONFIGURATO</p>
+              <p style={{ fontFamily: F.display, letterSpacing: 2, fontSize: 15 }}>NESSUNO SCAFFALE CONFIGURATO</p>
             </div>
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
@@ -2045,7 +2242,7 @@ export default function App() {
                 <div key={rack.id} className="rack-card">
                   <div style={{ padding: "17px 22px 14px", borderBottom: `1px solid ${C.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div>
-                      <h3 style={{ fontFamily: "'Cinzel', serif", fontSize: 20, color: C.text, letterSpacing: 1 }}>{rack.name}</h3>
+                      <h3 style={{ fontFamily: F.display, fontSize: 20, color: C.text, letterSpacing: 1 }}>{rack.name}</h3>
                       <p style={{ fontSize: 16, color: C.textFaint, marginTop: 5 }}>{rack.rows} file ({ROW_LABELS[0]}–{ROW_LABELS[rack.rows-1]}) × {rack.cols} colonne · {occPositions.length}/{rack.rows*rack.cols} occupate</p>
                     </div>
                     <div style={{ display: "flex", gap: 9 }}>
@@ -2056,12 +2253,12 @@ export default function App() {
                   <div style={{ padding: "12px 10px" }}>
                     <div style={{ display: "flex", gap: 3, marginBottom: 3, marginLeft: 26 }}>
                       {Array.from({length:rack.cols},(_,c)=>(
-                        <div key={c} style={{ flex:1, minWidth:0, textAlign:"center", fontSize:12, color:C.textFaint, fontFamily:"'Cinzel', serif", fontWeight:600 }}>{c+1}</div>
+                        <div key={c} style={{ flex:1, minWidth:0, textAlign:"center", fontSize:12, color:C.textFaint, fontFamily: F.display, fontWeight:600 }}>{c+1}</div>
                       ))}
                     </div>
                     {Array.from({length:rack.rows},(_,r)=>(
                       <div key={r} style={{ display:"flex", alignItems:"stretch", gap:3, marginBottom:3 }}>
-                        <div style={{ width:22, flexShrink:0, textAlign:"center", fontSize:13, color:C.textFaint, fontFamily:"'Cinzel', serif", fontWeight:700, display:"flex", alignItems:"center", justifyContent:"center" }}>{ROW_LABELS[r]}</div>
+                        <div style={{ width:22, flexShrink:0, textAlign:"center", fontSize:13, color:C.textFaint, fontFamily: F.display, fontWeight:700, display:"flex", alignItems:"center", justifyContent:"center" }}>{ROW_LABELS[r]}</div>
                         {Array.from({length:rack.cols},(_,c)=>{
                           const pos = `${ROW_LABELS[r]}${c+1}`;
                           const wine = getWineAtPosition(rack.id, pos);
@@ -2069,16 +2266,16 @@ export default function App() {
                           return (
                             <div key={c} onClick={()=>wine?(setEditing({...wine}),setViewFromPos(pos),setEnrichData(null),setEnrichError(null),setModal("view")):(setEditing({...emptyWine(),rackSlots:[{rackId:rack.id,positions:[pos]}]}),setScanError(null),setModal("add"))}
                               title={wine?`${wine.name} (${wine.year})`:`Libera — ${pos}`}
-                              style={{ flex:1,minWidth:0,height:52,borderRadius:6,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",cursor:"pointer",background:wine?`${tc.badge}dd`:C.surface,border:wine?`1px solid ${tc.bar}`:`1px dashed ${C.border}`,color:wine?tc.text:C.textFaint,transition:"all 0.12s",fontSize:10,fontFamily:"'Cinzel', serif",overflow:"hidden",padding:"2px 2px" }}
+                              style={{ flex:1,minWidth:0,height:52,borderRadius:6,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",cursor:"pointer",background:wine?`${tc.badge}dd`:C.surface,border:wine?`1px solid ${tc.bar}`:`1px dashed ${C.border}`,color:wine?tc.text:C.textFaint,transition:"all 0.12s",fontSize:10,fontFamily: F.display,overflow:"hidden",padding:"2px 2px" }}
                               onMouseEnter={e=>{if(wine){e.currentTarget.style.transform="scale(1.04)";e.currentTarget.style.boxShadow="0 4px 12px rgba(0,0,0,0.4)";}else{e.currentTarget.style.borderColor=C.gold;e.currentTarget.style.color=C.gold;}}}
                               onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow="";e.currentTarget.style.borderColor=wine?tc.bar:C.border;e.currentTarget.style.color=wine?tc.text:C.textFaint;}}
                             >
                               {wine?(
                                 <>
-                                  <span style={{fontWeight:700,lineHeight:1.1,textAlign:"center",width:"100%",overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis",fontSize:11,fontFamily:"'Cinzel',serif",padding:"0 2px"}}>{wine.name}</span>
-                                  <span style={{fontSize:10,marginTop:1,fontFamily:"'Cinzel',serif",opacity:0.85}}>{wine.year}</span>
+                                  <span style={{fontWeight:700,lineHeight:1.1,textAlign:"center",width:"100%",overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis",fontSize:11,fontFamily:F.display,padding:"0 2px"}}>{wine.name}</span>
+                                  <span style={{fontSize:10,marginTop:1,fontFamily:F.display,opacity:0.85}}>{wine.year}</span>
                                 </>
-                              ):<span style={{opacity:0.35,fontSize:10,fontFamily:"'Cinzel',serif"}}>{pos}</span>}
+                              ):<span style={{opacity:0.35,fontSize:10,fontFamily:F.display}}>{pos}</span>}
                             </div>
                           );
                         })}
@@ -2086,11 +2283,11 @@ export default function App() {
                     ))}
                     {occPositions.length>0&&(()=>{const occWines=activeWines.filter(w=>(w.rackSlots||[]).some(s=>s.rackId===rack.id&&(s.positions||[]).length>0));return(
                       <div style={{marginTop:14,display:"flex",gap:12,flexWrap:"wrap",alignItems:"center"}}>
-                        <span style={{fontSize:15,color:C.textFaint,fontFamily:"'Cinzel', serif",letterSpacing:1}}>LEGENDA:</span>
+                        <span style={{fontSize:15,color:C.textFaint,fontFamily: F.display,letterSpacing:1}}>LEGENDA:</span>
                         {[...new Set(occWines.map(w=>w.type))].map(type=>{const c=typeColors[type];return(
                           <div key={type} style={{display:"flex",alignItems:"center",gap:6}}>
                             <div style={{width:14,height:14,background:c.badge,border:`1px solid ${c.bar}`,borderRadius:3}}/>
-                            <span style={{fontSize:15,color:C.textFaint,fontFamily:"'Cinzel', serif"}}>{type}</span>
+                            <span style={{fontSize:15,color:C.textFaint,fontFamily: F.display}}>{type}</span>
                           </div>
                         );})}
                       </div>
@@ -2129,7 +2326,7 @@ export default function App() {
         };
         const Section = ({ title, rows, color, filterType: ft }) => (
           <div style={{ background:C.surface, border:`1px solid ${C.border}`, borderRadius:12, overflow:"hidden" }}>
-            <div style={{ padding:"14px 20px", borderBottom:`1px solid ${C.border}`, fontFamily:"'Cinzel', serif", fontSize:15, color:C.gold, letterSpacing:2 }}>{title}</div>
+            <div style={{ padding:"14px 20px", borderBottom:`1px solid ${C.border}`, fontFamily: F.display, fontSize:15, color:C.gold, letterSpacing:2 }}>{title}</div>
             <div style={{ padding:"12px 20px", display:"flex", flexDirection:"column", gap:10 }}>
               {rows.map(r => (
                 <div key={r.label} onClick={() => goToFilter(ft, r.label)}
@@ -2138,10 +2335,10 @@ export default function App() {
                   onMouseEnter={e => e.currentTarget.style.background = `${color}18`}
                   onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:4 }}>
-                    <span style={{ fontSize:16, color:C.text, fontFamily:"'EB Garamond', serif" }}>{r.label}</span>
+                    <span style={{ fontSize:16, color:C.text, fontFamily: F.body }}>{r.label}</span>
                     <div style={{ display:"flex", gap:10, alignItems:"center" }}>
                       <span style={{ fontSize:14, color:C.textFaint }}>{r.count} bt</span>
-                      <span style={{ fontSize:15, color:color, fontFamily:"'Cinzel', serif", fontWeight:700, minWidth:38, textAlign:"right" }}>{r.pct}%</span>
+                      <span style={{ fontSize:15, color:color, fontFamily: F.display, fontWeight:700, minWidth:38, textAlign:"right" }}>{r.pct}%</span>
                     </div>
                   </div>
                   <Bar pct={r.pct} color={color}/>
@@ -2152,17 +2349,17 @@ export default function App() {
         );
         return (
           <div style={{ flex:1, overflowY:"auto", minHeight:0 }}><div style={{ padding:"20px 16px", display:"flex", flexDirection:"column", gap:16 }}>
-            <h2 style={{ fontFamily:"'Cinzel', serif", fontSize:18, color:C.gold, letterSpacing:2 }}>COMPOSIZIONE DELLA CANTINA</h2>
+            <h2 style={{ fontFamily: F.display, fontSize:18, color:C.gold, letterSpacing:2 }}>COMPOSIZIONE DELLA CANTINA</h2>
 
             {/* Riassunto AI della cantina */}
             <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden" }}>
               <div style={{ padding: "14px 20px", borderBottom: `1px solid ${C.border}`, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                <div style={{ fontFamily: "'Cinzel', serif", fontSize: 15, color: C.gold, letterSpacing: 2 }}>✨ ANALISI AI</div>
+                <div style={{ fontFamily: F.display, fontSize: 15, color: C.gold, letterSpacing: 2 }}>✨ ANALISI AI</div>
                 <button onClick={handleSummarizeCellar} disabled={summarizing} style={{
                   background: summarizing ? C.surface2 : "rgba(201,149,58,0.14)",
                   border: "1px solid rgba(201,149,58,0.4)", borderRadius: 8,
                   padding: "6px 13px", cursor: summarizing ? "not-allowed" : "pointer",
-                  color: C.gold, fontFamily: "'Cinzel', serif", fontSize: 12, letterSpacing: 1, fontWeight: 700,
+                  color: C.gold, fontFamily: F.display, fontSize: 12, letterSpacing: 1, fontWeight: 700,
                   whiteSpace: "nowrap",
                 }}>
                   {summarizing ? "…" : cellarSummary ? "🔄 AGGIORNA" : "✨ GENERA"}
@@ -2172,7 +2369,7 @@ export default function App() {
                 {summarizing && (
                   <div style={{ textAlign: "center", padding: "30px 10px", color: C.textFaint }}>
                     <div className="spinner" style={{ margin: "0 auto 14px", width: 24, height: 24 }} />
-                    <p style={{ fontFamily: "'Cinzel', serif", fontSize: 12, letterSpacing: 1 }}>IL SOMMELIER STA ANALIZZANDO…</p>
+                    <p style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1 }}>IL SOMMELIER STA ANALIZZANDO…</p>
                   </div>
                 )}
                 {!summarizing && summarizeError && (
@@ -2186,7 +2383,7 @@ export default function App() {
                       <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 14 }}>
                         {cellarSummary.highlights.map((h, i) => (
                           <div key={i} style={{
-                            fontFamily: "'Cinzel', serif", fontSize: 12, color: C.gold, letterSpacing: 0.5,
+                            fontFamily: F.display, fontSize: 12, color: C.gold, letterSpacing: 0.5,
                             background: "rgba(201,149,58,0.08)", borderLeft: `2px solid ${C.gold}`,
                             padding: "6px 12px", borderRadius: "0 6px 6px 0",
                           }}>{h}</div>
@@ -2194,7 +2391,7 @@ export default function App() {
                       </div>
                     )}
                     {cellarSummary.summary && (
-                      <div style={{ fontFamily: "'EB Garamond', serif", fontSize: 15, color: C.text, lineHeight: 1.65, whiteSpace: "pre-wrap" }}>
+                      <div style={{ fontFamily: F.body, fontSize: 15, color: C.text, lineHeight: 1.65, whiteSpace: "pre-wrap" }}>
                         {cellarSummary.summary}
                       </div>
                     )}
@@ -2238,8 +2435,8 @@ export default function App() {
                   <div key={label} style={{ background:C.surface, border:`1px solid ${C.border}`,
                     borderRadius:10, padding:"12px 14px", textAlign:"center" }}>
                     <div style={{ fontSize:20, marginBottom:3 }}>{icon}</div>
-                    <div style={{ fontSize:22, fontWeight:300, color:C.gold, fontFamily:"'Cinzel',serif" }}>{val}</div>
-                    <div style={{ fontSize:11, color:C.textFaint, fontFamily:"'Cinzel',serif", letterSpacing:1, marginTop:2 }}>{label.toUpperCase()}</div>
+                    <div style={{ fontSize:22, fontWeight:300, color:C.gold, fontFamily:F.display }}>{val}</div>
+                    <div style={{ fontSize:11, color:C.textFaint, fontFamily:F.display, letterSpacing:1, marginTop:2 }}>{label.toUpperCase()}</div>
                   </div>
                 ))}
               </div>
@@ -2247,18 +2444,18 @@ export default function App() {
               {/* Stima valore di mercato della cantina */}
               <div style={{ background:C.surface, border:`1px solid ${C.border}`, borderRadius:12, overflow:"hidden" }}>
                 <div style={{ padding:"14px 20px", borderBottom:`1px solid ${C.border}`, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-                  <div style={{ fontFamily:"'Cinzel',serif", fontSize:15, color:C.gold, letterSpacing:2 }}>💰 VALORE DI MERCATO</div>
+                  <div style={{ fontFamily:F.display, fontSize:15, color:C.gold, letterSpacing:2 }}>💰 VALORE DI MERCATO</div>
                 </div>
                 <div style={{ padding:"16px 20px" }}>
                   <div style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:36, color:C.gold, fontWeight:300, marginBottom:4 }}>
                     €{estimateMin.toLocaleString("it-IT")}–{estimateMax.toLocaleString("it-IT")}
                   </div>
                   <div style={{ display:"flex", gap:14, flexWrap:"wrap", marginBottom:8 }}>
-                    <span style={{ fontSize:12, color:C.textFaint, fontFamily:"'EB Garamond',serif" }}>
+                    <span style={{ fontSize:12, color:C.textFaint, fontFamily:F.body }}>
                       {winesWithEstimate.length} vini con stima AI
                     </span>
                     {winesWithoutEstimate.filter(w=>(w.quantity||0)>0).length > 0 && (
-                      <span style={{ fontSize:12, color:C.textFaint, fontFamily:"'EB Garamond',serif" }}>
+                      <span style={{ fontSize:12, color:C.textFaint, fontFamily:F.body }}>
                         {winesWithoutEstimate.filter(w=>(w.quantity||0)>0).length} vini al prezzo d'acquisto
                       </span>
                     )}
@@ -2304,12 +2501,12 @@ export default function App() {
               return (
                 <div style={{ background:C.surface, border:`1px solid ${C.border}`, borderRadius:12, overflow:"hidden" }}>
                   <div style={{ padding:"14px 20px", borderBottom:`1px solid ${C.border}`, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-                    <span style={{ fontFamily:"'Cinzel', serif", fontSize:15, color:C.gold, letterSpacing:2 }}>📅 FINESTRE DI BEVA</span>
+                    <span style={{ fontFamily: F.display, fontSize:15, color:C.gold, letterSpacing:2 }}>📅 FINESTRE DI BEVA</span>
                     <div style={{ display:"flex", gap:10 }}>
-                      <span style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:C.textFaint, fontFamily:"'Cinzel',serif" }}>
+                      <span style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:C.textFaint, fontFamily:F.display }}>
                         <span style={{ width:14, height:7, borderRadius:2, background:C.gold, display:"inline-block" }}/> APICE
                       </span>
-                      <span style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:C.textFaint, fontFamily:"'Cinzel',serif" }}>
+                      <span style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:C.textFaint, fontFamily:F.display }}>
                         <span style={{ width:14, height:5, borderRadius:2, background:"#b07030", opacity:0.4, display:"inline-block" }}/> MATURO
                       </span>
                     </div>
@@ -2322,7 +2519,7 @@ export default function App() {
                           position:"absolute", left:`${pct(yr)}%`, transform:"translateX(-50%)",
                           fontSize: yr === currentYear ? 12 : 10,
                           color: yr === currentYear ? C.gold : C.textFaint,
-                          fontFamily:"'Cinzel',serif",
+                          fontFamily:F.display,
                           fontWeight: yr === currentYear ? 700 : 400,
                           whiteSpace:"nowrap",
                         }}>{yr}</span>
@@ -2348,7 +2545,7 @@ export default function App() {
                               {/* Nome a sinistra della barra */}
                               <div style={{
                                 position:"absolute", right:`${100 - pct(peakStart) + 0.5}%`,
-                                fontSize:10, color:C.text, fontFamily:"'Cinzel',serif", fontWeight:600,
+                                fontSize:10, color:C.text, fontFamily:F.display, fontWeight:600,
                                 whiteSpace:"nowrap", cursor:"pointer", textAlign:"right",
                                 overflow:"hidden", textOverflow:"ellipsis",
                                 maxWidth:`${Math.max(5, pct(peakStart) - 1)}%`,
@@ -2391,7 +2588,7 @@ export default function App() {
         <div className="modal-overlay" onClick={()=>setModal(null)}>
           <div className="modal-box" onClick={e=>e.stopPropagation()}>
             <div style={{padding:"18px 22px 14px",borderBottom:`1px solid ${C.border}`,display:"flex",justifyContent:"space-between",alignItems:"center",position:"sticky",top:0,zIndex:2,background:C.surface,borderRadius:"14px 14px 0 0"}}>
-              <h2 style={{fontFamily:"'Cinzel', serif",fontSize:17,color:C.gold,letterSpacing:2}}>{modal==="add"?"AGGIUNGI VINO":"MODIFICA VINO"}</h2>
+              <h2 style={{fontFamily: F.display,fontSize:17,color:C.gold,letterSpacing:2}}>{modal==="add"?"AGGIUNGI VINO":"MODIFICA VINO"}</h2>
               <button onClick={()=>setModal(null)} style={{background:"none",border:"none",color:C.textFaint,cursor:"pointer",fontSize:20,lineHeight:1}}>✕</button>
             </div>
             <div style={{padding:"22px 26px",display:"flex",flexDirection:"column",gap:20}}>
@@ -2408,7 +2605,7 @@ export default function App() {
                         <img src={ph} alt={`foto ${i+1}`} onClick={()=>setLightboxPhoto(ph)}
                           style={{width:"100%",height:"100%",objectFit:"cover",cursor:"zoom-in"}}/>
                         {i===0 && (
-                          <span style={{position:"absolute",bottom:0,left:0,right:0,background:"rgba(0,0,0,0.55)",color:"rgba(255,255,255,0.8)",fontSize:9,textAlign:"center",fontFamily:"'Cinzel',serif",padding:"2px 0"}}>principale</span>
+                          <span style={{position:"absolute",bottom:0,left:0,right:0,background:"rgba(0,0,0,0.55)",color:"rgba(255,255,255,0.8)",fontSize:9,textAlign:"center",fontFamily:F.display,padding:"2px 0"}}>principale</span>
                         )}
                         <button onClick={()=>setEditing(v=>({...v,photos:(v.photos||[]).filter((_,j)=>j!==i)}))}
                           style={{position:"absolute",top:3,right:3,background:"rgba(0,0,0,0.65)",border:"none",color:"#fff",borderRadius:"50%",width:22,height:22,cursor:"pointer",fontSize:12,display:"flex",alignItems:"center",justifyContent:"center"}}>✕</button>
@@ -2432,7 +2629,7 @@ export default function App() {
                       <img src={firstPhotoData.hiResDataUrl} alt="fronte"
                         style={{width:56,height:72,objectFit:"cover",borderRadius:6,border:`1px solid ${C.border}`,flexShrink:0}}/>
                       <div>
-                        <p style={{fontFamily:"'Cinzel',serif",fontSize:13,color:C.text,marginBottom:4}}>Foto fronte acquisita.</p>
+                        <p style={{fontFamily:F.display,fontSize:13,color:C.text,marginBottom:4}}>Foto fronte acquisita.</p>
                         <p style={{fontSize:12,color:C.textMuted}}>Vuoi fotografare anche il retro per un riconoscimento più preciso?</p>
                       </div>
                     </div>
@@ -2515,7 +2712,7 @@ export default function App() {
                   <div style={{display:"flex",alignItems:"center",gap:0,background:C.bg,border:`1px solid ${C.border}`,borderRadius:7,overflow:"hidden"}}>
                     <button type="button" onClick={()=>setEditing(v=>({...v,quantity:Math.max(0,v.quantity-1)}))}
                       style={{padding:"11px 18px",background:"none",border:"none",color:C.gold,fontSize:22,cursor:"pointer",lineHeight:1,fontFamily:"monospace"}}>−</button>
-                    <span style={{flex:1,textAlign:"center",color:C.text,fontFamily:"'Cinzel',serif",fontSize:18,fontWeight:700}}>{editing.quantity}</span>
+                    <span style={{flex:1,textAlign:"center",color:C.text,fontFamily:F.display,fontSize:18,fontWeight:700}}>{editing.quantity}</span>
                     <button type="button" onClick={()=>setEditing(v=>({...v,quantity:v.quantity+1}))}
                       style={{padding:"11px 18px",background:"none",border:"none",color:C.gold,fontSize:22,cursor:"pointer",lineHeight:1,fontFamily:"monospace"}}>+</button>
                   </div>
@@ -2570,7 +2767,7 @@ export default function App() {
                   })}
                   {racks.length>0&&(
                     <button onClick={()=>setEditing(v=>({...v,rackSlots:[...(v.rackSlots||[]),{rackId:null,positions:[]}]}))}
-                      style={{marginTop:(editing.rackSlots||[]).length>0?12:0,background:"none",border:`1px dashed ${C.border}`,borderRadius:7,color:C.textFaint,cursor:"pointer",padding:"8px 14px",fontFamily:"'Cinzel',serif",fontSize:13,letterSpacing:1,width:"100%",transition:"all 0.15s"}}
+                      style={{marginTop:(editing.rackSlots||[]).length>0?12:0,background:"none",border:`1px dashed ${C.border}`,borderRadius:7,color:C.textFaint,cursor:"pointer",padding:"8px 14px",fontFamily:F.display,fontSize:13,letterSpacing:1,width:"100%",transition:"all 0.15s"}}
                       onMouseEnter={e=>{e.currentTarget.style.borderColor=C.gold;e.currentTarget.style.color=C.gold;}}
                       onMouseLeave={e=>{e.currentTarget.style.borderColor=C.border;e.currentTarget.style.color=C.textFaint;}}>
                       + Aggiungi scaffale
@@ -2652,7 +2849,7 @@ export default function App() {
               {(editing.photos||[]).length > 0 && (
                 (editing.photos||[]).length === 1 ? (
                   /* Hero singola */
-                  <div style={{height:180,overflow:"hidden",position:"relative",display:"flex",alignItems:"center",justifyContent:"center",background:"#1a0f08"}}>
+                  <div style={{height:180,overflow:"hidden",position:"relative",display:"flex",alignItems:"center",justifyContent:"center",background:C.surface2}}>
                     <img src={editing.photos[0]} alt={editing.name} onClick={()=>setLightboxPhoto(editing.photos[0])}
                       style={{maxHeight:"100%",maxWidth:"100%",objectFit:"contain",cursor:"zoom-in"}}/>
                     <div style={{position:"absolute",inset:0,background:"linear-gradient(to bottom, transparent 40%, rgba(62,42,22,0.9) 100%)",pointerEvents:"none"}}/>
@@ -2661,13 +2858,13 @@ export default function App() {
                         const updated={...editing,photos:[]};
                         saveWines(wines.map(w=>w.id===editing.id?updated:w));
                         setEditing(updated);showToast("Foto rimossa");
-                      }} style={{background:"rgba(0,0,0,0.55)",border:"1px solid rgba(255,255,255,0.2)",borderRadius:6,color:"rgba(255,255,255,0.7)",cursor:"pointer",padding:"4px 10px",fontSize:12,fontFamily:"'Cinzel',serif",backdropFilter:"blur(4px)"}}>✕ rimuovi</button>
-                      <span style={{fontSize:11,color:"rgba(255,255,255,0.5)",fontFamily:"'Cinzel',serif",letterSpacing:1}}>🔍 tocca per ingrandire</span>
+                      }} style={{background:"rgba(0,0,0,0.55)",border:"1px solid rgba(255,255,255,0.2)",borderRadius:6,color:"rgba(255,255,255,0.7)",cursor:"pointer",padding:"4px 10px",fontSize:12,fontFamily:F.display,backdropFilter:"blur(4px)"}}>✕ rimuovi</button>
+                      <span style={{fontSize:11,color:"rgba(255,255,255,0.5)",fontFamily:F.display,letterSpacing:1}}>🔍 tocca per ingrandire</span>
                     </div>
                   </div>
                 ) : (
                   /* Strip orizzontale per più foto */
-                  <div style={{display:"flex",gap:0,overflowX:"auto",background:"#1a0f08",borderBottom:`1px solid ${C.border}`}}>
+                  <div style={{display:"flex",gap:0,overflowX:"auto",background:C.surface2,borderBottom:`1px solid ${C.border}`}}>
                     {(editing.photos||[]).map((ph,i) => (
                       <div key={i} style={{flexShrink:0,position:"relative",height:160,width:120}}>
                         <img src={ph} alt={`foto ${i+1}`} onClick={()=>setLightboxPhoto(ph)}
@@ -2678,7 +2875,7 @@ export default function App() {
                           saveWines(wines.map(w=>w.id===editing.id?updated:w));
                           setEditing(updated);
                         }} style={{position:"absolute",top:6,right:6,background:"rgba(0,0,0,0.65)",border:"none",color:"#fff",borderRadius:"50%",width:24,height:24,cursor:"pointer",fontSize:13,display:"flex",alignItems:"center",justifyContent:"center"}}>✕</button>
-                        {i===0&&<span style={{position:"absolute",bottom:0,left:0,right:0,background:"rgba(0,0,0,0.55)",color:"rgba(255,255,255,0.7)",fontSize:10,textAlign:"center",fontFamily:"'Cinzel',serif",padding:"3px 0"}}>principale</span>}
+                        {i===0&&<span style={{position:"absolute",bottom:0,left:0,right:0,background:"rgba(0,0,0,0.55)",color:"rgba(255,255,255,0.7)",fontSize:10,textAlign:"center",fontFamily:F.display,padding:"3px 0"}}>principale</span>}
                       </div>
                     ))}
                   </div>
@@ -2688,8 +2885,8 @@ export default function App() {
               <div style={{padding:"20px 22px"}}>
                 {/* Anno */}
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4,marginTop:(editing.photos||[]).length>0?4:0}}>
-                  <TypeBadge type={editing.type}/>
-                  <span style={{fontSize:38,fontWeight:300,color:C.gold,fontFamily:"'Cinzel', serif",letterSpacing:2}}>{editing.year}</span>
+                  <TypeBadge type={editing.type} font={F.display}/>
+                  <span style={{fontSize:38,fontWeight:300,color:C.gold,fontFamily: F.display,letterSpacing:2}}>{editing.year}</span>
                 </div>
 
                 {/* Navigazione verticale: pill per ogni annata */}
@@ -2711,7 +2908,7 @@ export default function App() {
                           border: `1px solid ${isCurrent ? C.gold : ag?.c || C.border}`,
                           borderRadius: 20, padding: "4px 12px", cursor: isCurrent ? "default" : "pointer",
                           color: isCurrent ? C.gold : ag?.c || C.textMuted,
-                          fontFamily: "'Cinzel', serif", fontSize: 13, fontWeight: isCurrent ? 700 : 400,
+                          fontFamily: F.display, fontSize: 13, fontWeight: isCurrent ? 700 : 400,
                           letterSpacing: 1, transition: "all 0.15s",
                         }}>
                           {w.year} <span style={{fontSize:10,opacity:0.7}}>{w.quantity}bt</span>
@@ -2722,13 +2919,13 @@ export default function App() {
                 )}
 
                 {/* Nome + denominazione */}
-                <h2 style={{fontFamily:"'Cinzel', serif",fontSize:42,fontWeight:700,color:C.text,margin:"0 0 6px",lineHeight:1.1}}>{editing.name}</h2>
+                <h2 style={{fontFamily: F.display,fontSize:42,fontWeight:700,color:C.text,margin:"0 0 6px",lineHeight:1.1}}>{editing.name}</h2>
                 {editing.denomination && (
-                  <p style={{fontFamily:"'Cinzel', serif",fontSize:22,color:C.textMuted,margin:"0 0 6px",fontWeight:400}}>{editing.denomination}</p>
+                  <p style={{fontFamily: F.display,fontSize:22,color:C.textMuted,margin:"0 0 6px",fontWeight:400}}>{editing.denomination}</p>
                 )}
 
                 {/* Produttore */}
-                <p style={{fontFamily:"'Cinzel', serif",fontSize:26,color:C.textMuted,margin:"0 0 18px"}}>{editing.producer}</p>
+                <p style={{fontFamily: F.display,fontSize:26,color:C.textMuted,margin:"0 0 18px"}}>{editing.producer}</p>
 
                 {/* Info pill */}
                 <div style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:16}}>
@@ -2744,7 +2941,7 @@ export default function App() {
                       display:"inline-flex", alignItems:"center", gap:5,
                       background:C.bg, border:`1px solid ${C.border}`,
                       borderRadius:20, padding:"7px 16px",
-                      fontSize:17, color:C.text, fontFamily:"'Cinzel', serif",
+                      fontSize:17, color:C.text, fontFamily: F.display,
                     }}>
                       <span>{icon}</span><span>{val}</span>
                     </span>
@@ -2757,7 +2954,7 @@ export default function App() {
                         display:"inline-flex", alignItems:"center", gap:5,
                         background:"rgba(201,149,58,0.12)", border:`1px solid rgba(201,149,58,0.35)`,
                         borderRadius:20, padding:"7px 16px",
-                        fontSize:17, color:C.gold, fontFamily:"'Cinzel', serif", fontWeight:700,
+                        fontSize:17, color:C.gold, fontFamily: F.display, fontWeight:700,
                       }}>
                         📌 {sr.name}: {(slot.positions||[]).join(" · ")}
                       </span>
@@ -2775,7 +2972,7 @@ export default function App() {
                     <button onClick={()=>handleEstimateValue(editing)} style={{
                       background: C.bg, border: `1px dashed ${C.border}`, borderRadius: 9,
                       padding: "10px 16px", cursor: "pointer", width: "100%",
-                      color: C.textMuted, fontFamily: "'Cinzel', serif", fontSize: 12, letterSpacing: 1.5,
+                      color: C.textMuted, fontFamily: F.display, fontSize: 12, letterSpacing: 1.5,
                       display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
                       transition: "all 0.15s",
                     }}
@@ -2787,21 +2984,21 @@ export default function App() {
                   {estimatingValue && (
                     <div style={{background:C.bg, border:`1px solid ${C.border}`, borderRadius:9, padding:"16px", textAlign:"center"}}>
                       <div className="spinner" style={{margin:"0 auto 10px",width:22,height:22}}/>
-                      <p style={{fontSize:12,color:C.textFaint,fontFamily:"'Cinzel',serif",letterSpacing:1}}>STIMA IN CORSO…</p>
+                      <p style={{fontSize:12,color:C.textFaint,fontFamily:F.display,letterSpacing:1}}>STIMA IN CORSO…</p>
                     </div>
                   )}
                   {val && !val.error && (
                     <div style={{background:C.bg, border:`1px solid rgba(212,168,90,0.4)`, borderRadius:10, padding:"14px 16px"}}>
                       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-                        <span style={{fontFamily:"'Cinzel',serif",fontSize:11,color:C.gold,letterSpacing:2,fontWeight:700}}>💰 VALORE INDICATIVO</span>
+                        <span style={{fontFamily:F.display,fontSize:11,color:C.gold,letterSpacing:2,fontWeight:700}}>💰 VALORE INDICATIVO</span>
                         <div style={{display:"flex",alignItems:"center",gap:8}}>
                           {val.estimatedAt && (
-                            <span style={{fontSize:9,color:C.textFaint,fontFamily:"'Cinzel',serif",letterSpacing:0.5}}>
+                            <span style={{fontSize:9,color:C.textFaint,fontFamily:F.display,letterSpacing:0.5}}>
                               {new Date(val.estimatedAt).toLocaleDateString("it-IT",{day:"2-digit",month:"short",year:"numeric"})}
                             </span>
                           )}
                           <span style={{
-                            fontSize:10, fontFamily:"'Cinzel',serif", letterSpacing:1,
+                            fontSize:10, fontFamily:F.display, letterSpacing:1,
                             color: val.confidence==="alta"?"#6aaa6a":val.confidence==="media"?C.gold:"#c07070",
                             background: val.confidence==="alta"?"rgba(106,170,106,0.15)":val.confidence==="media"?"rgba(212,168,90,0.15)":"rgba(192,112,112,0.15)",
                             border: `1px solid ${val.confidence==="alta"?"rgba(106,170,106,0.4)":val.confidence==="media"?"rgba(212,168,90,0.4)":"rgba(192,112,112,0.4)"}`,
@@ -2818,11 +3015,11 @@ export default function App() {
                         <p style={{fontSize:12,color:C.textFaint,fontStyle:"italic",margin:"0 0 6px",lineHeight:1.4}}>{val.source}</p>
                       )}
                       {val.notes && (
-                        <p style={{fontSize:14,color:C.textMuted,fontFamily:"'EB Garamond',serif",lineHeight:1.55,margin:0}}>{val.notes}</p>
+                        <p style={{fontSize:14,color:C.textMuted,fontFamily:F.body,lineHeight:1.55,margin:0}}>{val.notes}</p>
                       )}
                       <button onClick={()=>handleEstimateValue(editing)} style={{
                         background:"none",border:"none",color:C.textFaint,cursor:"pointer",
-                        fontSize:11,fontFamily:"'Cinzel',serif",letterSpacing:1,marginTop:8,padding:0,
+                        fontSize:11,fontFamily:F.display,letterSpacing:1,marginTop:8,padding:0,
                       }}>🔄 RISTIMA</button>
                     </div>
                   )}
@@ -2831,7 +3028,7 @@ export default function App() {
                       ⚠ {val.error}
                       <button onClick={()=>handleEstimateValue(editing)} style={{
                         background:"none",border:"none",color:C.gold,cursor:"pointer",
-                        fontSize:12,fontFamily:"'Cinzel',serif",letterSpacing:1,marginLeft:10,
+                        fontSize:12,fontFamily:F.display,letterSpacing:1,marginLeft:10,
                       }}>RIPROVA</button>
                     </div>
                   )}
@@ -2841,7 +3038,7 @@ export default function App() {
 
                 {/* Data aggiunta */}
                 {editing.addedAt && (
-                  <div style={{fontSize:13,color:C.textFaint,fontFamily:"'Cinzel', serif",letterSpacing:1,marginBottom:14}}>
+                  <div style={{fontSize:13,color:C.textFaint,fontFamily: F.display,letterSpacing:1,marginBottom:14}}>
                     AGGIUNTO IL {new Date(editing.addedAt).toLocaleDateString("it-IT",{day:"2-digit",month:"long",year:"numeric"}).toUpperCase()}
                   </div>
                 )}
@@ -2881,10 +3078,10 @@ export default function App() {
                             {ag.s==="Giovane"?"🌱":ag.s==="Apice"?"⭐":ag.s==="Maturo"?"🍂":"📉"}
                           </span>
                           <div>
-                            <div style={{fontSize:20, color:ag.c, fontFamily:"'Cinzel', serif", fontWeight:700, letterSpacing:1}}>{ag.s.toUpperCase()}</div>
-                            <div style={{fontSize:16, color:C.textMuted, fontFamily:"'Cinzel', serif"}}>{age} {age===1?"anno":"anni"} · {editing.type}</div>
+                            <div style={{fontSize:20, color:ag.c, fontFamily: F.display, fontWeight:700, letterSpacing:1}}>{ag.s.toUpperCase()}</div>
+                            <div style={{fontSize:16, color:C.textMuted, fontFamily: F.display}}>{age} {age===1?"anno":"anni"} · {editing.type}</div>
                             {hasPeak && (
-                              <div style={{fontSize:13, color:C.textFaint, fontFamily:"'Cinzel', serif", marginTop:2}}>
+                              <div style={{fontSize:13, color:C.textFaint, fontFamily: F.display, marginTop:2}}>
                                 APICE: {apiceStart}–{apiceEnd}
                               </div>
                             )}
@@ -2911,7 +3108,7 @@ export default function App() {
                           );
                         })()}
                       </div>
-                      <p style={{fontSize:16, color:C.textMuted, fontFamily:"'EB Garamond', serif", lineHeight:1.65, margin:0, fontWeight:400}}>
+                      <p style={{fontSize:16, color:C.textMuted, fontFamily: F.body, lineHeight:1.65, margin:0, fontWeight:400}}>
                         {agingDescription}
                       </p>
                     </div>
@@ -2923,7 +3120,7 @@ export default function App() {
                   if(!sr) return null;
                   return(
                     <div key={slot.rackId} style={{background:C.bg,borderRadius:9,padding:"10px 12px",marginBottom:10,border:`1px solid ${C.border}`}}>
-                      <div style={{fontSize:12,color:C.textFaint,letterSpacing:1.2,fontFamily:"'Cinzel', serif",marginBottom:8}}>POSIZIONE — {sr.name}</div>
+                      <div style={{fontSize:12,color:C.textFaint,letterSpacing:1.2,fontFamily: F.display,marginBottom:8}}>POSIZIONE — {sr.name}</div>
                       <MiniRackMap rack={sr} highlightPositions={slot.positions||[]}/>
                     </div>
                   );
@@ -2931,7 +3128,7 @@ export default function App() {
 
                 {editing.notes&&(
                   <div style={{background:C.bg,borderRadius:8,padding:"10px 14px",marginBottom:10}}>
-                    <div style={{fontSize:13,color:C.textFaint,letterSpacing:1.2,fontFamily:"'Cinzel', serif",marginBottom:6}}>NOTE DI DEGUSTAZIONE</div>
+                    <div style={{fontSize:13,color:C.textFaint,letterSpacing:1.2,fontFamily: F.display,marginBottom:6}}>NOTE DI DEGUSTAZIONE</div>
                     <p style={{fontSize:18,color:C.textMuted,lineHeight:1.6,fontFamily:"Georgia, 'Times New Roman', serif",fontWeight:400}}>{editing.notes}</p>
                   </div>
                 )}
@@ -2943,7 +3140,7 @@ export default function App() {
                     <div style={{background:C.bg,borderRadius:9,padding:"10px 14px",marginBottom:10,border:`1px solid ${C.border}`}}>
                       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom: displayData||enriching||enrichError ? 12 : 0}}>
                         <div>
-                          <div style={{fontSize:13,color:C.textFaint,letterSpacing:1.2,fontFamily:"'Cinzel', serif"}}>
+                          <div style={{fontSize:13,color:C.textFaint,letterSpacing:1.2,fontFamily: F.display}}>
                             🔍 ANALISI DEL VINO
                           </div>
                           {editing.enrichment && !enriching && (
@@ -2957,10 +3154,10 @@ export default function App() {
                         <button onClick={()=>handleEnrich(editing)} disabled={enriching}
                           style={{
                             background: enriching ? "rgba(201,149,58,0.1)" : "linear-gradient(135deg, #a07828, #c9953a)",
-                            color: enriching ? C.gold : "#1a0800",
+                            color: enriching ? C.gold : (light ? "#fff" : "#1a0800"),
                             border: enriching ? `1px solid ${C.gold}` : "none",
                             borderRadius:7, padding:"8px 16px", cursor: enriching ? "not-allowed" : "pointer",
-                            fontFamily:"'Cinzel', serif", fontSize:12, letterSpacing:1.5, fontWeight:700,
+                            fontFamily: F.display, fontSize:12, letterSpacing:1.5, fontWeight:700,
                             display:"flex", alignItems:"center", gap:8, transition:"opacity 0.15s",
                           }}>
                           {enriching
@@ -2990,7 +3187,7 @@ export default function App() {
                             ["💡 Lo sapevi?", displayData.curiosity],
                           ].filter(([,v]) => v).map(([label, text]) => (
                             <div key={label} style={{paddingLeft:0}}>
-                              <div style={{fontSize:13,color:C.gold,fontFamily:"'Cinzel', serif",letterSpacing:1,marginBottom:3,fontWeight:700}}>
+                              <div style={{fontSize:13,color:C.gold,fontFamily: F.display,letterSpacing:1,marginBottom:3,fontWeight:700}}>
                                 {label}
                               </div>
                               <p style={{fontSize:17,color:C.textMuted,lineHeight:1.7,fontFamily:"Georgia, 'Times New Roman', serif",margin:0}}>
@@ -3011,7 +3208,7 @@ export default function App() {
                               alignSelf:"flex-start", background:"transparent",
                               border:`1px solid ${C.border}`, borderRadius:6,
                               color:C.textMuted, cursor:"pointer", padding:"7px 14px",
-                              fontFamily:"'Cinzel', serif", fontSize:12, letterSpacing:1,
+                              fontFamily: F.display, fontSize:12, letterSpacing:1,
                               transition:"all 0.15s",
                             }}
                               onMouseEnter={e=>{e.currentTarget.style.borderColor=C.gold;e.currentTarget.style.color=C.gold;}}
@@ -3046,7 +3243,7 @@ export default function App() {
                     <button onClick={()=>handleDrinkOne(editing)} title="Degusta una bottiglia"
                       style={{flex:"1 1 0",background:"linear-gradient(135deg, #3a1a5a, #7a3a9a)",
                         color:"#f0d0ff",border:"none",borderRadius:8,padding:"11px 8px",cursor:"pointer",
-                        fontFamily:"'Cinzel', serif",fontSize:13,letterSpacing:1,fontWeight:700,
+                        fontFamily: F.display,fontSize:13,letterSpacing:1,fontWeight:700,
                         whiteSpace:"nowrap",textAlign:"center",
                       }}>🍷 DEGUSTA</button>
                   )}
@@ -3054,7 +3251,7 @@ export default function App() {
                   <button onClick={()=>{setModal(null);setEnrichData(null);setEnrichError(null);}}
                     style={{flex:"1 1 0",background:"transparent",border:`1px solid ${C.border}`,borderRadius:8,
                       color:C.textMuted,cursor:"pointer",padding:"11px 8px",
-                      fontFamily:"'Cinzel', serif",fontSize:13,letterSpacing:1,whiteSpace:"nowrap",textAlign:"center",
+                      fontFamily: F.display,fontSize:13,letterSpacing:1,whiteSpace:"nowrap",textAlign:"center",
                       transition:"border-color 0.15s,color 0.15s",}}
                     onMouseEnter={e=>{e.currentTarget.style.borderColor=C.gold;e.currentTarget.style.color=C.gold;}}
                     onMouseLeave={e=>{e.currentTarget.style.borderColor=C.border;e.currentTarget.style.color=C.textMuted;}}
@@ -3062,8 +3259,8 @@ export default function App() {
                   {/* MODIFICA */}
                   <button onClick={()=>{setScanError(null);setModal("edit");}}
                     style={{flex:"1 1 0",background:`linear-gradient(135deg, #a07828, ${C.gold}, #a07828)`,
-                      color:"#1a0800",border:"none",borderRadius:8,padding:"11px 8px",cursor:"pointer",
-                      fontFamily:"'Cinzel', serif",fontSize:13,letterSpacing:1,fontWeight:700,
+                      color: light ? "#fff" : "#1a0800",border:"none",borderRadius:8,padding:"11px 8px",cursor:"pointer",
+                      fontFamily: F.display,fontSize:13,letterSpacing:1,fontWeight:700,
                       whiteSpace:"nowrap",textAlign:"center",
                     }}>MODIFICA</button>
                 </div>
@@ -3075,7 +3272,7 @@ export default function App() {
                     marginTop:8, width:"100%",
                     background:"transparent", border:`1px dashed ${C.border}`, borderRadius:8,
                     color:C.textFaint, cursor:"pointer", padding:"10px 12px",
-                    fontFamily:"'Cinzel', serif", fontSize:12, letterSpacing:1.5,
+                    fontFamily: F.display, fontSize:12, letterSpacing:1.5,
                     transition:"all 0.15s",
                   }}
                   onMouseEnter={e=>{e.currentTarget.style.borderColor=C.gold;e.currentTarget.style.color=C.gold;}}
@@ -3093,7 +3290,7 @@ export default function App() {
         <div className="modal-overlay" onClick={()=>setRackModal(null)}>
           <div className="modal-box" style={{maxWidth:440}} onClick={e=>e.stopPropagation()}>
             <div style={{padding:"22px 26px 18px",borderBottom:`1px solid ${C.border}`}}>
-              <h2 style={{fontFamily:"'Cinzel', serif",fontSize:17,color:C.gold,letterSpacing:2}}>{rackModal==="add"?"NUOVO SCAFFALE":"MODIFICA SCAFFALE"}</h2>
+              <h2 style={{fontFamily: F.display,fontSize:17,color:C.gold,letterSpacing:2}}>{rackModal==="add"?"NUOVO SCAFFALE":"MODIFICA SCAFFALE"}</h2>
             </div>
             <div style={{padding:"22px 26px",display:"flex",flexDirection:"column",gap:16}}>
               <div>
@@ -3129,8 +3326,8 @@ export default function App() {
               <div style={{background:C.bg,borderRadius:8,padding:"13px 15px"}}>
                 <p style={{fontSize:15,color:C.textMuted,fontStyle:"italic",lineHeight:1.5}}>
                   Lo scaffale avrà <strong style={{color:C.gold}}>{(parseInt(editingRack.rows)||0)*(parseInt(editingRack.cols)||0)}</strong> posizioni,
-                  da <strong style={{color:C.gold,fontFamily:"'Cinzel', serif"}}>{ROW_LABELS[0]}1</strong> a{" "}
-                  <strong style={{color:C.gold,fontFamily:"'Cinzel', serif"}}>{ROW_LABELS[Math.max(0,(parseInt(editingRack.rows)||1)-1)]}{parseInt(editingRack.cols)||1}</strong>.
+                  da <strong style={{color:C.gold,fontFamily: F.display}}>{ROW_LABELS[0]}1</strong> a{" "}
+                  <strong style={{color:C.gold,fontFamily: F.display}}>{ROW_LABELS[Math.max(0,(parseInt(editingRack.rows)||1)-1)]}{parseInt(editingRack.cols)||1}</strong>.
                 </p>
               </div>
               <div style={{display:"flex",gap:12,justifyContent:"flex-end"}}>
@@ -3170,7 +3367,7 @@ export default function App() {
             <div className="modal-box" style={{maxWidth:380}} onClick={e=>e.stopPropagation()}>
               <div style={{padding:"30px",textAlign:"center"}}>
                 <div style={{fontSize:36,marginBottom:14}}>🗑</div>
-                <h3 style={{fontFamily:"'Cinzel', serif",color:C.text,marginBottom:12,fontSize:18,letterSpacing:1}}>RIMUOVI VINO</h3>
+                <h3 style={{fontFamily: F.display,color:C.text,marginBottom:12,fontSize:18,letterSpacing:1}}>RIMUOVI VINO</h3>
                 <p style={{color:C.textMuted,marginBottom:6,fontSize:18}}><strong style={{color:C.gold}}>{dw.name}</strong></p>
                 {multiBottle && <p style={{color:C.textFaint,marginBottom:20,fontSize:14}}>Hai {dw.quantity} bottiglie. Vuoi rimuoverne una sola o eliminare tutta l'etichetta?</p>}
                 {!multiBottle && <p style={{color:C.textFaint,marginBottom:20,fontSize:14}}>Questa è l'ultima bottiglia. Vuoi eliminare l'etichetta?</p>}
@@ -3197,7 +3394,7 @@ export default function App() {
           <div className="modal-box" style={{maxWidth:400}} onClick={e=>e.stopPropagation()}>
             <div style={{padding:"30px",textAlign:"center"}}>
               <div style={{fontSize:36,marginBottom:14}}>🗄</div>
-              <h3 style={{fontFamily:"'Cinzel', serif",color:C.text,marginBottom:12,fontSize:18,letterSpacing:1}}>ELIMINA SCAFFALE</h3>
+              <h3 style={{fontFamily: F.display,color:C.text,marginBottom:12,fontSize:18,letterSpacing:1}}>ELIMINA SCAFFALE</h3>
               <p style={{color:C.textMuted,marginBottom:10,fontSize:18}}>Eliminare <strong style={{color:C.gold}}>{deleteRackConfirm.name}</strong>?</p>
               <p style={{color:"#c07070",marginBottom:24,fontSize:14,fontStyle:"italic"}}>Le posizioni dei vini assegnati verranno azzerate.</p>
               <div style={{display:"flex",gap:12,justifyContent:"center"}}>
@@ -3219,10 +3416,10 @@ export default function App() {
             <div className="modal-box" style={{ maxWidth: 480 }} onClick={e => e.stopPropagation()}>
               <div style={{ height: 4, background: `linear-gradient(90deg, #7a2a9a, #c9953a)`, borderRadius: "14px 14px 0 0" }} />
               <div style={{ padding: "20px 22px" }}>
-                <h2 style={{ fontFamily: "'Cinzel', serif", fontSize: 18, color: C.gold, letterSpacing: 2, marginBottom: 6 }}>
+                <h2 style={{ fontFamily: F.display, fontSize: 18, color: C.gold, letterSpacing: 2, marginBottom: 6 }}>
                   🍷 QUALE BOTTIGLIA PRELEVI?
                 </h2>
-                <p style={{ fontSize: 17, color: C.textMuted, marginBottom: 20, fontFamily: "'EB Garamond', serif" }}>
+                <p style={{ fontSize: 17, color: C.textMuted, marginBottom: 20, fontFamily: F.body }}>
                   {wine.name} · {wine.year}
                 </p>
 
@@ -3232,17 +3429,17 @@ export default function App() {
                   const positions = slot.positions || [];
                   return (
                     <div key={slot.rackId} style={{marginBottom:16}}>
-                      <p style={{ fontSize: 15, color: C.textFaint, fontFamily: "'Cinzel', serif", letterSpacing: 1, marginBottom: 10 }}>
+                      <p style={{ fontSize: 15, color: C.textFaint, fontFamily: F.display, letterSpacing: 1, marginBottom: 10 }}>
                         SELEZIONA LA CELLA DA SVUOTARE — {rack.name}
                       </p>
                       <div style={{ display: "flex", gap: 4, marginBottom: 4, marginLeft: 30 }}>
                         {Array.from({ length: rack.cols }, (_, c) => (
-                          <div key={c} style={{ width: 46, textAlign: "center", fontSize: 14, color: C.textFaint, fontFamily: "'Cinzel', serif" }}>{c + 1}</div>
+                          <div key={c} style={{ width: 46, textAlign: "center", fontSize: 14, color: C.textFaint, fontFamily: F.display }}>{c + 1}</div>
                         ))}
                       </div>
                       {Array.from({ length: rack.rows }, (_, r) => (
                         <div key={r} style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 4 }}>
-                          <div style={{ width: 26, textAlign: "center", fontSize: 15, color: C.textFaint, fontFamily: "'Cinzel', serif", fontWeight: 700 }}>{ROW_LABELS[r]}</div>
+                          <div style={{ width: 26, textAlign: "center", fontSize: 15, color: C.textFaint, fontFamily: F.display, fontWeight: 700 }}>{ROW_LABELS[r]}</div>
                           {Array.from({ length: rack.cols }, (_, c) => {
                             const pos = `${ROW_LABELS[r]}${c + 1}`;
                             const isThis = positions.includes(pos);
@@ -3259,7 +3456,7 @@ export default function App() {
                                   background: isThis ? "rgba(122,42,154,0.3)" : otherWine ? `${otc.badge}99` : C.surface,
                                   border: isThis ? `2px solid #9a4aba` : otherWine ? `1px solid ${otc.bar}` : `1px dashed ${C.border}`,
                                   color: isThis ? "#e0b0ff" : otherWine ? otc.text : C.textFaint,
-                                  fontSize: 12, fontFamily: "'Cinzel', serif", fontWeight: isThis ? 700 : 400,
+                                  fontSize: 12, fontFamily: F.display, fontWeight: isThis ? 700 : 400,
                                   transition: "all 0.12s",
                                 }}
                                 onMouseEnter={e => { if (isThis) { e.currentTarget.style.background = "rgba(154,74,186,0.5)"; e.currentTarget.style.transform = "scale(1.1)"; }}}
@@ -3274,7 +3471,7 @@ export default function App() {
                     </div>
                   );
                 }) : (
-                  <p style={{ fontSize: 17, color: C.textMuted, fontFamily: "'EB Garamond', serif", marginBottom: 20 }}>
+                  <p style={{ fontSize: 17, color: C.textMuted, fontFamily: F.body, marginBottom: 20 }}>
                     Nessuna posizione assegnata. Verrà decrementata la quantità.
                   </p>
                 )}
@@ -3300,10 +3497,10 @@ export default function App() {
             <div style={{ padding: "22px 22px 18px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 4 }}>
                 <div>
-                  <h2 style={{ fontFamily: "'Cinzel', serif", fontSize: 20, color: C.gold, letterSpacing: 2 }}>
+                  <h2 style={{ fontFamily: F.display, fontSize: 20, color: C.gold, letterSpacing: 2 }}>
                     🍷 APRI STASERA
                   </h2>
-                  <p style={{ fontSize: 14, color: C.textFaint, fontFamily: "'Cinzel', serif", letterSpacing: 1, marginTop: 4 }}>
+                  <p style={{ fontSize: 14, color: C.textFaint, fontFamily: F.display, letterSpacing: 1, marginTop: 4 }}>
                     {tonightHouse ? `IN ${tonightHouse.toUpperCase()}` : "I MIEI SUGGERIMENTI"}
                   </p>
                 </div>
@@ -3331,7 +3528,7 @@ export default function App() {
               {tonightFilteredPicks.length === 0 ? (
                 <div style={{ textAlign: "center", padding: "40px 10px", color: C.textFaint }}>
                   <div style={{ fontSize: 44, marginBottom: 10, opacity: 0.4 }}>🍷</div>
-                  <p style={{ fontFamily: "'Cinzel', serif", letterSpacing: 1, fontSize: 14 }}>
+                  <p style={{ fontFamily: F.display, letterSpacing: 1, fontSize: 14 }}>
                     {tonightHouse ? `NESSUN SUGGERIMENTO IN ${tonightHouse.toUpperCase()}` : "NESSUN SUGGERIMENTO URGENTE"}
                   </p>
                   <p style={{ fontSize: 14, color: C.textMuted, fontStyle: "italic", marginTop: 8 }}>
@@ -3355,19 +3552,19 @@ export default function App() {
                         <div style={{ flexShrink: 0, width: 32, height: 32, borderRadius: "50%",
                           background: `${tc.bar}22`, border: `2px solid ${tc.bar}`,
                           display: "flex", alignItems: "center", justifyContent: "center",
-                          fontFamily: "'Cinzel', serif", fontSize: 15, fontWeight: 700, color: tc.bar }}>{idx + 1}</div>
+                          fontFamily: F.display, fontSize: 15, fontWeight: 700, color: tc.bar }}>{idx + 1}</div>
                         {(wine.photos || [])[0] && (
                           <img src={wine.photos[0]} alt={wine.name}
                             style={{ flexShrink: 0, width: 44, height: 56, objectFit: "cover", borderRadius: 4, border: `1px solid ${C.border}` }} />
                         )}
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontFamily: "'Cinzel', serif", fontSize: 16, color: C.text, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <div style={{ fontFamily: F.display, fontSize: 16, color: C.text, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {wine.name}
                           </div>
-                          <div style={{ fontFamily: "'Cinzel', serif", fontSize: 13, color: C.textMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 2 }}>
+                          <div style={{ fontFamily: F.display, fontSize: 13, color: C.textMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 2 }}>
                             {[wine.producer, wine.year].filter(Boolean).join(" · ")}
                           </div>
-                          <div style={{ fontFamily: "'Cinzel', serif", fontSize: 11, color: aging?.c || C.textFaint, letterSpacing: 0.8, marginTop: 4, fontStyle: "italic" }}>
+                          <div style={{ fontFamily: F.display, fontSize: 11, color: aging?.c || C.textFaint, letterSpacing: 0.8, marginTop: 4, fontStyle: "italic" }}>
                             {reason}
                           </div>
                         </div>
@@ -3437,7 +3634,7 @@ export default function App() {
                       padding: "12px 14px 12px 38px",
                       paddingRight: search ? 38 : 14,
                       fontSize: 16,
-                      fontFamily: "'Cinzel', serif",
+                      fontFamily: F.display,
                       letterSpacing: 0.5,
                     }}
                   />
@@ -3452,7 +3649,7 @@ export default function App() {
                 </div>
                 <button onClick={() => setSearchModalOpen(false)} style={{
                   background: "none", border: "none", color: C.textMuted,
-                  cursor: "pointer", fontSize: 13, fontFamily: "'Cinzel', serif", letterSpacing: 1.5, fontWeight: 700,
+                  cursor: "pointer", fontSize: 13, fontFamily: F.display, letterSpacing: 1.5, fontWeight: 700,
                   flexShrink: 0, padding: "0 4px",
                 }}>FINE</button>
               </div>
@@ -3462,7 +3659,7 @@ export default function App() {
                 {!q ? (
                   <div style={{ textAlign: "center", padding: "60px 20px", color: C.textFaint }}>
                     <div style={{ fontSize: 40, marginBottom: 10, opacity: 0.4 }}>🔍</div>
-                    <p style={{ fontFamily: "'Cinzel', serif", letterSpacing: 1.5, fontSize: 12 }}>
+                    <p style={{ fontFamily: F.display, letterSpacing: 1.5, fontSize: 12 }}>
                       INIZIA A SCRIVERE
                     </p>
                     <p style={{ fontSize: 13, color: C.textMuted, fontStyle: "italic", marginTop: 8, lineHeight: 1.5 }}>
@@ -3471,13 +3668,13 @@ export default function App() {
                   </div>
                 ) : searchResults.length === 0 ? (
                   <div style={{ textAlign: "center", padding: "60px 20px", color: C.textFaint }}>
-                    <p style={{ fontFamily: "'Cinzel', serif", letterSpacing: 1.5, fontSize: 12 }}>
+                    <p style={{ fontFamily: F.display, letterSpacing: 1.5, fontSize: 12 }}>
                       NESSUN RISULTATO per "{search}"
                     </p>
                   </div>
                 ) : (
                   <>
-                    <p style={{ fontSize: 11, color: C.textFaint, fontFamily: "'Cinzel', serif", letterSpacing: 1, marginBottom: 10 }}>
+                    <p style={{ fontSize: 11, color: C.textFaint, fontFamily: F.display, letterSpacing: 1, marginBottom: 10 }}>
                       {searchResults.length} {searchResults.length === 1 ? "etichetta" : "etichette"}
                     </p>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -3508,21 +3705,21 @@ export default function App() {
                                 style={{ flexShrink: 0, width: 32, height: 42, objectFit: "cover", borderRadius: 3, border: `1px solid ${C.border}` }} />
                             )}
                             <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ fontFamily: "'Cinzel', serif", fontSize: 14, color: C.text, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              <div style={{ fontFamily: F.display, fontSize: 14, color: C.text, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                 {wine.name}
                               </div>
-                              <div style={{ fontFamily: "'Cinzel', serif", fontSize: 11, color: C.textFaint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 1 }}>
+                              <div style={{ fontFamily: F.display, fontSize: 11, color: C.textFaint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 1 }}>
                                 {isGroup
                                   ? `${wine.producer} · ${Math.min(...group.map(w=>w.year||9999))}–${Math.max(...group.map(w=>w.year||0))}`
                                   : [wine.producer, wine.year, wine.grape].filter(Boolean).join(" · ")}
                               </div>
                             </div>
                             <div style={{ flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
-                              <span style={{ fontFamily: "'Cinzel', serif", fontSize: 11, color: totalBt === 0 ? "#c07070" : C.gold, fontWeight: 700 }}>
+                              <span style={{ fontFamily: F.display, fontSize: 11, color: totalBt === 0 ? "#c07070" : C.gold, fontWeight: 700 }}>
                                 {totalBt}bt
                               </span>
                               {isGroup && (
-                                <span style={{ fontSize: 10, color: C.gold, fontFamily: "'Cinzel', serif", letterSpacing: 0.5, opacity: 0.8 }}>
+                                <span style={{ fontSize: 10, color: C.gold, fontFamily: F.display, letterSpacing: 0.5, opacity: 0.8 }}>
                                   {group.length} annate
                                 </span>
                               )}
@@ -3542,7 +3739,7 @@ export default function App() {
       {/* ── FILTRI MODAL (bottom sheet su mobile) ── */}
       {filtersOpen && (() => {
         const sectionStyle = { marginBottom: 22 };
-        const labelH = { fontSize: 11, color: C.gold, fontFamily: "'Cinzel', serif", letterSpacing: 2, fontWeight: 700, marginBottom: 10, display: "block" };
+        const labelH = { fontSize: 11, color: C.gold, fontFamily: F.display, letterSpacing: 2, fontWeight: 700, marginBottom: 10, display: "block" };
         const pillRow = { display: "flex", gap: 6, flexWrap: "wrap" };
         const activeCount = [
           filterType !== "Tutti",
@@ -3565,11 +3762,11 @@ export default function App() {
                 display: "flex", justifyContent: "space-between", alignItems: "center",
               }}>
                 <div>
-                  <div style={{ fontFamily: "'Cinzel', serif", fontSize: 18, color: C.gold, letterSpacing: 2, fontWeight: 700 }}>
+                  <div style={{ fontFamily: F.display, fontSize: 18, color: C.gold, letterSpacing: 2, fontWeight: 700 }}>
                     ⚙ FILTRI
                   </div>
                   {activeCount > 0 && (
-                    <div style={{ fontSize: 12, color: C.textMuted, fontFamily: "'EB Garamond', serif", fontStyle: "italic", marginTop: 2 }}>
+                    <div style={{ fontSize: 12, color: C.textMuted, fontFamily: F.body, fontStyle: "italic", marginTop: 2 }}>
                       {activeCount} {activeCount === 1 ? "filtro attivo" : "filtri attivi"}
                     </div>
                   )}
@@ -3684,7 +3881,7 @@ export default function App() {
                     <select value={sortBy} onChange={e => setSortBy(e.target.value)} style={{
                       background: C.bg, border: `1px solid ${C.border}`, borderRadius: 9,
                       color: C.text, padding: "10px 14px", width: "auto", outline: "none",
-                      fontFamily: "'Cinzel', serif", fontSize: 13, letterSpacing: 1,
+                      fontFamily: F.display, fontSize: 13, letterSpacing: 1,
                     }}>
                       <option value="name">NOME</option>
                       <option value="year">ANNATA</option>
@@ -3695,7 +3892,7 @@ export default function App() {
                       <button onClick={() => setSortDir(d => d === "asc" ? "desc" : "asc")} style={{
                         background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 9,
                         color: C.gold, cursor: "pointer", padding: "10px 14px",
-                        fontFamily: "'Cinzel', serif", fontSize: 13, letterSpacing: 1,
+                        fontFamily: F.display, fontSize: 13, letterSpacing: 1,
                       }}>
                         {sortDir === "asc" ? "↑ PIÙ VECCHI" : "↓ PIÙ RECENTI"}
                       </button>
@@ -3719,7 +3916,7 @@ export default function App() {
                   color: activeCount === 0 ? C.textFaint : C.textMuted,
                   cursor: activeCount === 0 ? "not-allowed" : "pointer",
                   padding: "10px 16px",
-                  fontFamily: "'Cinzel', serif", fontSize: 12, letterSpacing: 1.5, fontWeight: 700,
+                  fontFamily: F.display, fontSize: 12, letterSpacing: 1.5, fontWeight: 700,
                   opacity: activeCount === 0 ? 0.5 : 1,
                 }}>RESET</button>
                 <button onClick={() => setFiltersOpen(false)} className="btn-gold" style={{ padding: "10px 22px", fontSize: 13 }}>
@@ -3739,10 +3936,10 @@ export default function App() {
             <div style={{ padding: "22px 22px 18px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 4 }}>
                 <div>
-                  <h2 style={{ fontFamily: "'Cinzel', serif", fontSize: 20, color: C.gold, letterSpacing: 2 }}>
+                  <h2 style={{ fontFamily: F.display, fontSize: 20, color: C.gold, letterSpacing: 2 }}>
                     🍽 ABBINA A…
                   </h2>
-                  <p style={{ fontSize: 14, color: C.textFaint, fontFamily: "'Cinzel', serif", letterSpacing: 1, marginTop: 4 }}>
+                  <p style={{ fontSize: 14, color: C.textFaint, fontFamily: F.display, letterSpacing: 1, marginTop: 4 }}>
                     COSA STAI MANGIANDO?
                   </p>
                 </div>
@@ -3768,7 +3965,7 @@ export default function App() {
               )}
 
               <div style={{ marginTop: 14, display: "flex", gap: 8 }}>
-                <input style={{ ...inputStyle, fontSize: 16, fontFamily: "'Cinzel', serif", letterSpacing: 0.5 }}
+                <input style={{ ...inputStyle, fontSize: 16, fontFamily: F.display, letterSpacing: 0.5 }}
                   placeholder="es. brasato al Barolo, pesce al forno…"
                   value={pairingDish}
                   onChange={e => setPairingDish(e.target.value)}
@@ -3778,7 +3975,7 @@ export default function App() {
                   border: "1px solid rgba(122,186,138,0.4)",
                   borderRadius: 8, padding: "0 18px", cursor: pairingLoading || !pairingDish.trim() ? "not-allowed" : "pointer",
                   color: pairingLoading || !pairingDish.trim() ? C.textFaint : "#d0f0dc",
-                  fontFamily: "'Cinzel', serif", fontSize: 12, letterSpacing: 1, fontWeight: 700,
+                  fontFamily: F.display, fontSize: 12, letterSpacing: 1, fontWeight: 700,
                   whiteSpace: "nowrap", transition: "all 0.15s", flexShrink: 0,
                 }}>
                   {pairingLoading ? "…" : "ABBINA"}
@@ -3788,7 +3985,7 @@ export default function App() {
               {pairingLoading && (
                 <div style={{ textAlign: "center", padding: "30px 10px", color: C.textFaint }}>
                   <div className="spinner" style={{ margin: "0 auto 14px", width: 24, height: 24 }} />
-                  <p style={{ fontFamily: "'Cinzel', serif", fontSize: 12, letterSpacing: 1 }}>IL SOMMELIER STA PENSANDO…</p>
+                  <p style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1 }}>IL SOMMELIER STA PENSANDO…</p>
                 </div>
               )}
 
@@ -3823,19 +4020,19 @@ export default function App() {
                           <div style={{ flexShrink: 0, width: 32, height: 32, borderRadius: "50%",
                             background: `${tc.bar}22`, border: `2px solid ${tc.bar}`,
                             display: "flex", alignItems: "center", justifyContent: "center",
-                            fontFamily: "'Cinzel', serif", fontSize: 15, fontWeight: 700, color: tc.bar }}>{idx + 1}</div>
+                            fontFamily: F.display, fontSize: 15, fontWeight: 700, color: tc.bar }}>{idx + 1}</div>
                           {(wine.photos || [])[0] && (
                             <img src={wine.photos[0]} alt={wine.name}
                               style={{ flexShrink: 0, width: 44, height: 56, objectFit: "cover", borderRadius: 4, border: `1px solid ${C.border}` }} />
                           )}
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontFamily: "'Cinzel', serif", fontSize: 16, color: C.text, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            <div style={{ fontFamily: F.display, fontSize: 16, color: C.text, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                               {wine.name}
                             </div>
-                            <div style={{ fontFamily: "'Cinzel', serif", fontSize: 13, color: C.textMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 2 }}>
+                            <div style={{ fontFamily: F.display, fontSize: 13, color: C.textMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 2 }}>
                               {[wine.producer, wine.year].filter(Boolean).join(" · ")}
                             </div>
-                            <div style={{ fontFamily: "'EB Garamond', serif", fontSize: 13, color: C.textMuted, marginTop: 5, lineHeight: 1.4, fontStyle: "italic" }}>
+                            <div style={{ fontFamily: F.body, fontSize: 13, color: C.textMuted, marginTop: 5, lineHeight: 1.4, fontStyle: "italic" }}>
                               {pick.reason}
                             </div>
                           </div>
@@ -3850,7 +4047,7 @@ export default function App() {
               {/* Suggerimenti ideali (vini che NON hai in cantina) */}
               {!pairingLoading && pairingResult && !pairingResult.error && Array.isArray(pairingResult.ideal) && pairingResult.ideal.length > 0 && (
                 <div style={{ marginTop: 18 }}>
-                  <div style={{ fontFamily: "'Cinzel', serif", fontSize: 11, color: C.textFaint, letterSpacing: 2, marginBottom: 10 }}>
+                  <div style={{ fontFamily: F.display, fontSize: 11, color: C.textFaint, letterSpacing: 2, marginBottom: 10 }}>
                     🛒 ABBINAMENTO IDEALE (DA COMPRARE)
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -3859,14 +4056,14 @@ export default function App() {
                         background: C.bg, border: `1px dashed rgba(122,186,138,0.4)`, borderRadius: 10,
                         padding: "12px 14px",
                       }}>
-                        <div style={{ fontFamily: "'Cinzel', serif", fontSize: 15, color: C.text, fontWeight: 700 }}>
+                        <div style={{ fontFamily: F.display, fontSize: 15, color: C.text, fontWeight: 700 }}>
                           {ideal.name}
                         </div>
-                        <div style={{ fontFamily: "'Cinzel', serif", fontSize: 12, color: C.textMuted, marginTop: 2 }}>
+                        <div style={{ fontFamily: F.display, fontSize: 12, color: C.textMuted, marginTop: 2 }}>
                           {[ideal.grape, ideal.region, ideal.type].filter(Boolean).join(" · ")}
                           {ideal.priceRange && <span style={{ color: C.gold, marginLeft: 8 }}>{ideal.priceRange}</span>}
                         </div>
-                        <div style={{ fontFamily: "'EB Garamond', serif", fontSize: 13, color: C.textMuted, marginTop: 6, lineHeight: 1.4, fontStyle: "italic" }}>
+                        <div style={{ fontFamily: F.body, fontSize: 13, color: C.textMuted, marginTop: 6, lineHeight: 1.4, fontStyle: "italic" }}>
                           {ideal.reason}
                         </div>
                       </div>
@@ -3893,8 +4090,8 @@ export default function App() {
             <div style={{ padding: "22px 22px 18px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: 11, color: C.gold, fontFamily: "'Cinzel', serif", letterSpacing: 2, marginBottom: 4 }}>🏛 VERTICALE</div>
-                  <h2 style={{ fontFamily: "'Cinzel', serif", fontSize: 20, color: C.text, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <div style={{ fontSize: 11, color: C.gold, fontFamily: F.display, letterSpacing: 2, marginBottom: 4 }}>🏛 VERTICALE</div>
+                  <h2 style={{ fontFamily: F.display, fontSize: 20, color: C.text, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {verticaleOpen.wines[0]?.name}
                   </h2>
                   <p style={{ fontSize: 14, color: C.textMuted, fontStyle: "italic", marginTop: 2 }}>
@@ -3923,15 +4120,15 @@ export default function App() {
                       onMouseLeave={e => { e.currentTarget.style.borderColor = ag?.c || C.border; }}>
                       <div style={{ flexShrink: 0, width: 6, height: 36, background: tc.bar, borderRadius: 3 }} />
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontFamily: "'Cinzel', serif", fontSize: 18, color: C.gold, fontWeight: 700 }}>{w.year}</div>
+                        <div style={{ fontFamily: F.display, fontSize: 18, color: C.gold, fontWeight: 700 }}>{w.year}</div>
                         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 2 }}>
-                          <span style={{ fontSize: 12, color: C.textMuted, fontFamily: "'Cinzel', serif" }}>{w.quantity || 0} bt</span>
+                          <span style={{ fontSize: 12, color: C.textMuted, fontFamily: F.display }}>{w.quantity || 0} bt</span>
                           {ag && (
-                            <span style={{ fontSize: 12, color: ag.c, fontFamily: "'Cinzel', serif", fontWeight: 600 }}>
+                            <span style={{ fontSize: 12, color: ag.c, fontFamily: F.display, fontWeight: 600 }}>
                               {ag.s === "Giovane" ? "🌱" : ag.s === "Apice" ? "⭐" : ag.s === "Maturo" ? "🍂" : "📉"} {ag.s}
                             </span>
                           )}
-                          {w.price && <span style={{ fontSize: 12, color: C.textFaint, fontFamily: "'Cinzel', serif" }}>€{w.price}</span>}
+                          {w.price && <span style={{ fontSize: 12, color: C.textFaint, fontFamily: F.display }}>€{w.price}</span>}
                         </div>
                       </div>
                       <div style={{ flexShrink: 0, fontSize: 18, color: C.gold }}>›</div>
@@ -3946,7 +4143,7 @@ export default function App() {
                   marginTop: 14, width: "100%",
                   background: "transparent", border: `1px dashed ${C.border}`, borderRadius: 8,
                   color: C.textFaint, cursor: "pointer", padding: "10px 12px",
-                  fontFamily: "'Cinzel', serif", fontSize: 12, letterSpacing: 1.5,
+                  fontFamily: F.display, fontSize: 12, letterSpacing: 1.5,
                   transition: "all 0.15s",
                 }}
                 onMouseEnter={e => { e.currentTarget.style.borderColor = C.gold; e.currentTarget.style.color = C.gold; }}
@@ -3963,8 +4160,8 @@ export default function App() {
         <div style={{ flex: 1, overflowY: "auto", padding: "20px 16px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <h2 style={{ fontFamily: "'Cinzel', serif", fontSize: 18, color: C.gold, letterSpacing: 2, margin: 0 }}>STORICO DEGUSTAZIONI</h2>
-              <span style={{ fontSize: 12, color: C.textFaint, fontFamily: "'Cinzel', serif" }}>{log.length} {log.length === 1 ? "bottiglia" : "bottiglie"}</span>
+              <h2 style={{ fontFamily: F.display, fontSize: 18, color: C.gold, letterSpacing: 2, margin: 0 }}>STORICO DEGUSTAZIONI</h2>
+              <span style={{ fontSize: 12, color: C.textFaint, fontFamily: F.display }}>{log.length} {log.length === 1 ? "bottiglia" : "bottiglie"}</span>
             </div>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               {/* Log rapido — vino bevuto fuori, non in cantina */}
@@ -3991,14 +4188,14 @@ export default function App() {
                 border: "1px solid rgba(201,149,58,0.4)",
                 borderRadius: 8, padding: "6px 12px", cursor: "pointer",
                 color: "#f0d0ff",
-                fontFamily: "'Cinzel', serif", fontSize: 12, letterSpacing: 1, fontWeight: 700,
+                fontFamily: F.display, fontSize: 12, letterSpacing: 1, fontWeight: 700,
               }}>📝 REGISTRA</button>
               <button onClick={() => setLogFavOnly(v => !v)} style={{
                 background: logFavOnly ? "rgba(201,149,58,0.18)" : C.surface2,
                 border: `1px solid ${logFavOnly ? "rgba(201,149,58,0.5)" : C.border}`,
                 borderRadius: 8, padding: "6px 12px", cursor: "pointer",
                 color: logFavOnly ? C.gold : C.textFaint,
-                fontFamily: "'Cinzel', serif", fontSize: 12, letterSpacing: 1,
+                fontFamily: F.display, fontSize: 12, letterSpacing: 1,
               }}>★ PREFERITI</button>
             </div>
           </div>
@@ -4020,7 +4217,7 @@ export default function App() {
           {log.length === 0 ? (
             <div style={{ textAlign: "center", padding: "60px 20px", color: C.textFaint }}>
               <div style={{ fontSize: 44, marginBottom: 12, opacity: 0.4 }}>🍷</div>
-              <p style={{ fontFamily: "'Cinzel', serif", letterSpacing: 2, fontSize: 14 }}>NESSUNA BOTTIGLIA REGISTRATA</p>
+              <p style={{ fontFamily: F.display, letterSpacing: 2, fontSize: 14 }}>NESSUNA BOTTIGLIA REGISTRATA</p>
               <p style={{ fontSize: 15, color: C.textFaint, marginTop: 8, fontStyle: "italic" }}>Le bottiglie bevute appariranno qui dopo averle registrate.</p>
             </div>
           ) : (
@@ -4059,7 +4256,7 @@ export default function App() {
                   <div style={{ flex: 1, minWidth: 0, padding: "12px 16px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 4 }}>
                       <div>
-                        <h3 style={{ fontFamily: "'Cinzel', serif", fontSize: 17, color: C.text, marginBottom: 2 }}>
+                        <h3 style={{ fontFamily: F.display, fontSize: 17, color: C.text, marginBottom: 2 }}>
                           🍇 {entry.wineName}
                         </h3>
                         <p style={{ fontSize: 14, color: C.textMuted, fontStyle: "italic" }}>{entry.wineProducer}{entry.wineYear ? ` · ${entry.wineYear}` : ""}</p>
@@ -4072,19 +4269,19 @@ export default function App() {
                             title={entry.favorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"}>
                             {entry.favorite ? "★" : "☆"}
                           </button>
-                          <div style={{ fontSize: 13, color: C.textFaint, fontFamily: "'Cinzel', serif" }}>
+                          <div style={{ fontSize: 13, color: C.textFaint, fontFamily: F.display }}>
                             {new Date(entry.date).toLocaleDateString("it-IT", { day: "2-digit", month: "short", year: "numeric" })}
                           </div>
                         </div>
                         {entry.rating > 0 && (
-                          <div style={{ fontFamily: "'Cinzel', serif", fontSize: 13, color: C.gold }}>
+                          <div style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>
                             {entry.rating}/100
                           </div>
                         )}
                       </div>
                     </div>
                     {/* Contesto */}
-                    <div style={{ display: "flex", gap: 12, fontSize: 13, color: C.textFaint, fontFamily: "'EB Garamond', serif", flexWrap: "wrap", marginBottom: 4 }}>
+                    <div style={{ display: "flex", gap: 12, fontSize: 13, color: C.textFaint, fontFamily: F.body, flexWrap: "wrap", marginBottom: 4 }}>
                       {entry.occasion && <span>📅 {entry.occasion}</span>}
                       {entry.companions && <span>👥 {entry.companions}</span>}
                     </div>
@@ -4115,7 +4312,7 @@ export default function App() {
                 const strip = valid.length > 0 ? valid
                   : (logEntry.wineId ? (wines.find(w => w.id === logEntry.wineId)?.photos || []).filter(isValidPhoto) : []);
                 return strip.length > 0 ? (
-                  <div style={{ display:"flex", overflowX:"auto", background:"#1a0f08", maxHeight:100 }}>
+                  <div style={{ display:"flex", overflowX:"auto", background:C.surface2, maxHeight:100 }}>
                     {strip.map((ph,i) => (
                       <img key={i} src={ph} alt="" onClick={()=>setLightboxPhoto(ph)}
                         style={{ height:100, width:"auto", objectFit:"cover", cursor:"zoom-in", flexShrink:0 }} />
@@ -4125,18 +4322,18 @@ export default function App() {
               })()}
               <div style={{ padding: "14px 20px 12px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:11, color:C.gold, fontFamily:"'Cinzel',serif", letterSpacing:2, marginBottom:4 }}>
+                  <div style={{ fontSize:11, color:C.gold, fontFamily:F.display, letterSpacing:2, marginBottom:4 }}>
                     {logEntry.wineId == null && logModal === "add" ? "📝 LOG RAPIDO" : logModal === "add" ? "🍷 REGISTRA DEGUSTAZIONE" : "✏ MODIFICA VOCE"}
                   </div>
                   {logEntry.wineId == null ? (
                     <div style={{ fontSize:12, color:C.textFaint, fontStyle:"italic" }}>Vino bevuto fuori dalla cantina</div>
                   ) : (
                     <>
-                      <div style={{ fontFamily:"'Cinzel',serif", fontSize:20, fontWeight:700, color:C.text, lineHeight:1.2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{logEntry.wineName}</div>
+                      <div style={{ fontFamily:F.display, fontSize:20, fontWeight:700, color:C.text, lineHeight:1.2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{logEntry.wineName}</div>
                       <div style={{ display:"flex", gap:8, marginTop:4, flexWrap:"wrap" }}>
-                        {logEntry.wineYear && <span style={{ fontFamily:"'Cinzel',serif", fontSize:16, color:C.gold, fontWeight:300 }}>{logEntry.wineYear}</span>}
-                        {logEntry.wineType && <span style={{ fontFamily:"'Cinzel',serif", fontSize:14, color:C.textMuted }}>{logEntry.wineType}</span>}
-                        {logEntry.wineProducer && <span style={{ fontFamily:"'Cinzel',serif", fontSize:14, color:C.textMuted }}>· {logEntry.wineProducer}</span>}
+                        {logEntry.wineYear && <span style={{ fontFamily:F.display, fontSize:16, color:C.gold, fontWeight:300 }}>{logEntry.wineYear}</span>}
+                        {logEntry.wineType && <span style={{ fontFamily:F.display, fontSize:14, color:C.textMuted }}>{logEntry.wineType}</span>}
+                        {logEntry.wineProducer && <span style={{ fontFamily:F.display, fontSize:14, color:C.textMuted }}>· {logEntry.wineProducer}</span>}
                       </div>
                     </>
                   )}
@@ -4247,7 +4444,7 @@ export default function App() {
                   return (
                     <div key={key} style={{ marginBottom: 10 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                        <span style={{ fontSize: 13, color: C.textMuted, fontFamily: "'EB Garamond', serif" }}>{emoji} {label}</span>
+                        <span style={{ fontSize: 13, color: C.textMuted, fontFamily: F.body }}>{emoji} {label}</span>
                         <div style={{ display: "flex", gap: 4 }}>
                           {[1,2,3,4,5].map(n => (
                             <button key={n} type="button"
@@ -4257,7 +4454,7 @@ export default function App() {
                                 background: n <= val ? "rgba(201,149,58,0.2)" : "transparent",
                                 border: `1px solid ${n <= val ? C.gold : C.border}`,
                                 color: n <= val ? C.gold : C.textFaint,
-                                fontFamily: "'Cinzel', serif", fontSize: 11, fontWeight: 700,
+                                fontFamily: F.display, fontSize: 11, fontWeight: 700,
                                 padding: 0, lineHeight: 1, transition: "all 0.12s",
                               }}>{n}</button>
                           ))}
@@ -4366,7 +4563,7 @@ export default function App() {
                         value={logEntry.rating||0}
                         onChange={e => setLogEntry(v => ({ ...v, rating: parseInt(e.target.value) }))}
                         style={{ flex: 1, accentColor: C.gold }} />
-                      <span style={{ fontFamily: "'Cinzel', serif", fontSize: 18, color: C.gold, minWidth: 48, textAlign: "right" }}>
+                      <span style={{ fontFamily: F.display, fontSize: 18, color: C.gold, minWidth: 48, textAlign: "right" }}>
                         {logEntry.rating||0}/100
                       </span>
                     </div>
@@ -4386,7 +4583,7 @@ export default function App() {
                 const d = logEntry.wineEnrichment;
                 return (
                   <div style={{ background: C.bg, borderRadius: 9, padding: "12px 14px", border: `1px solid ${C.border}` }}>
-                    <div style={{ fontSize: 13, color: C.gold, fontFamily: "'Cinzel', serif", letterSpacing: 1, marginBottom: 10, fontWeight: 700 }}>ANALISI DEL VINO</div>
+                    <div style={{ fontSize: 13, color: C.gold, fontFamily: F.display, letterSpacing: 1, marginBottom: 10, fontWeight: 700 }}>ANALISI DEL VINO</div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                       {[
                         ["🍇 Il Vitigno", d.grapeProfile],
@@ -4397,8 +4594,8 @@ export default function App() {
                         ["💡 Lo sapevi?", d.curiosity],
                       ].filter(([, v]) => v).map(([label, text]) => (
                         <div key={label}>
-                          <div style={{ fontSize: 12, color: C.gold, fontFamily: "'Cinzel', serif", letterSpacing: 1, marginBottom: 2 }}>{label}</div>
-                          <p style={{ fontSize: 15, color: C.textMuted, lineHeight: 1.6, fontFamily: "'EB Garamond', serif", margin: 0 }}>{text}</p>
+                          <div style={{ fontSize: 12, color: C.gold, fontFamily: F.display, letterSpacing: 1, marginBottom: 2 }}>{label}</div>
+                          <p style={{ fontSize: 15, color: C.textMuted, lineHeight: 1.6, fontFamily: F.body, margin: 0 }}>{text}</p>
                         </div>
                       ))}
                     </div>
@@ -4486,7 +4683,7 @@ export default function App() {
 
       {/* Toast */}
       {toast&&(
-        <div style={{position:"fixed",bottom:26,left:"50%",transform:"translateX(-50%)",background:C.surface,border:`1px solid ${C.border}`,borderRadius:9,padding:"13px 20px",color:C.gold,fontFamily:"'Cinzel', serif",fontSize:15,letterSpacing:1,boxShadow:"0 8px 24px rgba(0,0,0,0.4)",zIndex:300,animation:"fadeUp 0.2s ease",display:"flex",alignItems:"center",gap:16,whiteSpace:"nowrap"}}>
+        <div style={{position:"fixed",bottom:26,left:"50%",transform:"translateX(-50%)",background:C.surface,border:`1px solid ${C.border}`,borderRadius:9,padding:"13px 20px",color:C.gold,fontFamily: F.display,fontSize:15,letterSpacing:1,boxShadow:"0 8px 24px rgba(0,0,0,0.4)",zIndex:300,animation:"fadeUp 0.2s ease",display:"flex",alignItems:"center",gap:16,whiteSpace:"nowrap"}}>
           <span>{toast}</span>
           {undoState && (
             <button onClick={() => {
@@ -4494,7 +4691,7 @@ export default function App() {
               undoState.restore();
               setToast(null); setUndoState(null);
               showToast("✓ Ripristinato");
-            }} style={{background:"none",border:`1px solid ${C.gold}`,borderRadius:6,color:C.gold,cursor:"pointer",padding:"4px 12px",fontFamily:"'Cinzel', serif",fontSize:13,letterSpacing:1}}>
+            }} style={{background:"none",border:`1px solid ${C.gold}`,borderRadius:6,color:C.gold,cursor:"pointer",padding:"4px 12px",fontFamily: F.display,fontSize:13,letterSpacing:1}}>
               ANNULLA
             </button>
           )}
@@ -4516,10 +4713,13 @@ export default function App() {
         style={{
           position: "fixed", bottom: 28, right: 24, zIndex: 300,
           width: 60, height: 60, borderRadius: "50%",
-          background: `radial-gradient(circle at 35% 30%, ${C.goldLight}, ${C.gold} 55%, #7a5a22 100%)`,
-          border: `1px solid ${C.goldLight}`, color: "#1a0800",
-          fontSize: 32, lineHeight: 1, fontWeight: 300, fontFamily: "'Cormorant Garamond', serif",
-          boxShadow: `0 6px 24px rgba(0,0,0,0.55), 0 0 0 4px ${C.bg}, 0 0 0 5px ${C.gold}55`,
+          background: light ? C.gold : `radial-gradient(circle at 35% 30%, ${C.goldLight}, ${C.gold} 55%, #7a5a22 100%)`,
+          border: light ? "none" : `1px solid ${C.goldLight}`, color: light ? "#fff" : "#1a0800",
+          fontSize: 32, lineHeight: 1, fontWeight: 300,
+          fontFamily: light ? F.display : "'Cormorant Garamond', serif",
+          boxShadow: light
+            ? "0 3px 12px rgba(0,0,0,0.18)"
+            : `0 6px 24px rgba(0,0,0,0.55), 0 0 0 4px ${C.bg}, 0 0 0 5px ${C.gold}55`,
           cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
           transition: "transform 0.15s, box-shadow 0.2s",
         }}
