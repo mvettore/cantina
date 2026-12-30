@@ -687,6 +687,17 @@ export default function App() {
   }, []);
 
   // Calcola spazio storage quando il menu si apre
+  // Il body e la theme-color erano cablati sul tema scuro in index.html: su iOS
+  // la status bar è translucida, quindi quel #180b10 traspariva in cima come
+  // una fascia scura sopra il layout chiaro.
+  // Dipende da `theme`, non da C: qui sopra C non è ancora inizializzata.
+  useEffect(() => {
+    const bg = (PALETTES[theme] || PALETTES.classico).bg;
+    document.body.style.background = bg;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", bg);
+  }, [theme]);
+
   useEffect(() => {
     if (!menuOpen) return;
     navigator.storage?.estimate().then(est => {
@@ -1518,7 +1529,7 @@ export default function App() {
           }}>
             {/* Bottone menu — posizionato assolutamente in alto a destra */}
             <button onClick={() => setMenuOpen(o => !o)} aria-label="Menu" style={{
-              position: "absolute", top: "calc(env(safe-area-inset-top, 0px) + 14px)", right: 14,
+              position: "absolute", top: `calc(env(safe-area-inset-top, 0px) + ${light ? 20 : 14}px)`, right: 14,
               background: menuOpen ? "rgba(212,168,90,0.16)" : "transparent",
               border: `1px solid ${menuOpen ? "rgba(212,168,90,0.5)" : C.border}`,
               borderRadius: 8, padding: "8px 11px", cursor: "pointer",
@@ -1539,7 +1550,7 @@ export default function App() {
             </button>
 
             {/* Vinario wordmark — sempre centrato */}
-            <div style={{ padding: light ? "12px 0 10px" : "16px 0 14px", textAlign: "center" }}>
+            <div style={{ padding: light ? "20px 0 12px" : "16px 0 14px", textAlign: "center" }}>
               <div style={light ? {
                 fontFamily: F.display, fontSize: 21, fontWeight: 700, letterSpacing: 5,
                 color: C.text, textTransform: "uppercase", userSelect: "none",
@@ -2834,14 +2845,14 @@ export default function App() {
                   style={{
                     pointerEvents:"all",
                     margin:"12px 14px 0 0",
-                    background:"rgba(30,15,5,0.75)", border:`1px solid ${C.border}`,
+                    background: light ? "rgba(255,255,255,0.85)" : "rgba(30,15,5,0.75)", border:`1px solid ${C.border}`,
                     borderRadius:"50%", width:42, height:42, cursor:"pointer",
                     color:C.textMuted, fontSize:18, lineHeight:1,
                     display:"flex", alignItems:"center", justifyContent:"center",
                     backdropFilter:"blur(6px)", transition:"background 0.15s, color 0.15s",
                   }}
-                  onMouseEnter={e=>{e.currentTarget.style.background="rgba(60,30,10,0.95)";e.currentTarget.style.color=C.gold;}}
-                  onMouseLeave={e=>{e.currentTarget.style.background="rgba(30,15,5,0.75)";e.currentTarget.style.color=C.textMuted;}}
+                  onMouseEnter={e=>{e.currentTarget.style.background = light ? "#fff" : "rgba(60,30,10,0.95)";e.currentTarget.style.color=C.gold;}}
+                  onMouseLeave={e=>{e.currentTarget.style.background = light ? "rgba(255,255,255,0.85)" : "rgba(30,15,5,0.75)";e.currentTarget.style.color=C.textMuted;}}
                 >✕</button>
               </div>
 
