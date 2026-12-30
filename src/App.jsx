@@ -1478,6 +1478,7 @@ export default function App() {
         .tab-btn:hover { color: ${C.gold}; }
         .modal-overlay { position: fixed; inset: 0; background: ${light ? "rgba(20,20,20,0.45)" : "rgba(0,0,0,0.78)"}; display: flex; align-items: flex-end; justify-content: center; z-index: 200; padding-top: env(safe-area-inset-top, 44px); overflow: hidden; ${light ? "" : "backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);"} }
         @media (min-width: 600px) { .modal-overlay { align-items: center; padding: 8px; } }
+        .modal-shell { position: relative; width: 100%; max-width: min(98vw, 1100px); display: flex; }
         .modal-box { background: linear-gradient(180deg, ${C.surface} 0%, ${C.surface2} 100%); border: 1px solid ${C.border}; border-radius: 16px; width: 100%; max-width: min(98vw, 1100px); max-height: 96svh; overflow-y: auto; box-shadow: ${light ? "0 20px 60px rgba(0,0,0,0.18)" : "0 40px 100px rgba(0,0,0,0.7), 0 0 0 1px rgba(212,168,90,0.06) inset"}; animation: fadeUp 0.24s cubic-bezier(.2,.7,.3,1); padding-bottom: env(safe-area-inset-bottom, 16px); }
         @keyframes fadeUp { from { opacity:0; transform: translateY(18px); } to { opacity:1; transform: none; } }
 
@@ -2836,26 +2837,10 @@ export default function App() {
         const hasVertical = siblings.length > 0;
         return(
           <div className="modal-overlay" onClick={()=>setModal(null)}>
-            <div className="modal-box" onClick={e=>e.stopPropagation()}>
+            <div className="modal-shell" onClick={e=>e.stopPropagation()}>
+            <div className="modal-box">
               <div style={{height:4,background:`linear-gradient(90deg, ${tc.bar}, ${C.gold})`,borderRadius:"14px 14px 0 0"}}/>
 
-              {/* X close button — sticky, always visible while scrolling */}
-              <div style={{position:"sticky",top:0,zIndex:10,display:"flex",justifyContent:"flex-end",pointerEvents:"none"}}>
-                <button onClick={()=>{setModal(null);setEnrichData(null);setEnrichError(null);}}
-                  style={{
-                    pointerEvents:"all",
-                    margin:"12px 14px 0 0",
-                    background: light ? "#fff" : "rgba(30,15,5,0.75)", border:`1px solid ${C.border}`,
-                    borderRadius:"50%", width:42, height:42, cursor:"pointer",
-                    color:C.textMuted, fontSize:18, lineHeight:1,
-                    display:"flex", alignItems:"center", justifyContent:"center",
-                    ...(light ? {} : { backdropFilter: "blur(6px)" }),
-                    transition:"background 0.15s, color 0.15s",
-                  }}
-                  onMouseEnter={e=>{e.currentTarget.style.background = light ? C.surface2 : "rgba(60,30,10,0.95)";e.currentTarget.style.color=C.gold;}}
-                  onMouseLeave={e=>{e.currentTarget.style.background = light ? "#fff" : "rgba(30,15,5,0.75)";e.currentTarget.style.color=C.textMuted;}}
-                >✕</button>
-              </div>
 
               {/* Galleria foto — hero se una sola, strip se multiple */}
               {(editing.photos||[]).length > 0 && (
@@ -2896,7 +2881,7 @@ export default function App() {
 
               <div style={{padding:"20px 22px"}}>
                 {/* Anno */}
-                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4,marginTop:(editing.photos||[]).length>0?4:0}}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4,marginTop:(editing.photos||[]).length>0?4:0,paddingRight:(editing.photos||[]).length>0?0:44}}>
                   <TypeBadge type={editing.type} font={F.display}/>
                   <span style={{fontSize:38,fontWeight:300,color:C.gold,fontFamily: F.display,letterSpacing:2}}>{editing.year}</span>
                 </div>
@@ -3291,6 +3276,23 @@ export default function App() {
                   onMouseLeave={e=>{e.currentTarget.style.borderColor=C.border;e.currentTarget.style.color=C.textFaint;}}>
                   ＋ AGGIUNGI UN'ALTRA ANNATA DI QUESTO VINO
                 </button>
+              </div>
+            </div>
+              {/* X: fuori dal contenitore che scorre, così su iOS non promuove
+                  un layer compositi al suo interno (prima era position: sticky). */}
+              <div style={{position:"absolute",top:0,right:0,zIndex:10}}>
+                <button onClick={()=>{setModal(null);setEnrichData(null);setEnrichError(null);}}
+                  style={{
+                    margin:"12px 14px 0 0",
+                    background: light ? "#fff" : "rgba(30,15,5,0.9)", border:`1px solid ${C.border}`,
+                    borderRadius:"50%", width:42, height:42, cursor:"pointer",
+                    color:C.textMuted, fontSize:18, lineHeight:1,
+                    display:"flex", alignItems:"center", justifyContent:"center",
+                    transition:"background 0.15s, color 0.15s",
+                  }}
+                  onMouseEnter={e=>{e.currentTarget.style.background = light ? C.surface2 : "rgba(60,30,10,0.95)";e.currentTarget.style.color=C.gold;}}
+                  onMouseLeave={e=>{e.currentTarget.style.background = light ? "#fff" : "rgba(30,15,5,0.9)";e.currentTarget.style.color=C.textMuted;}}
+                >✕</button>
               </div>
             </div>
           </div>
