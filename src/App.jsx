@@ -1478,8 +1478,8 @@ export default function App() {
         .tab-btn:hover { color: ${C.gold}; }
         .modal-overlay { position: fixed; inset: 0; background: ${light ? "rgba(20,20,20,0.45)" : "rgba(0,0,0,0.78)"}; display: flex; align-items: flex-end; justify-content: center; z-index: 200; padding-top: env(safe-area-inset-top, 44px); overflow: hidden; ${light ? "" : "backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);"} }
         @media (min-width: 600px) { .modal-overlay { align-items: center; padding: 8px; } }
-        .modal-box { background: linear-gradient(180deg, ${C.surface} 0%, ${C.surface2} 100%); border: 1px solid ${C.border}; border-radius: 16px; width: 100%; max-width: min(98vw, 1100px); max-height: 96svh; overflow-y: auto; -webkit-overflow-scrolling: touch; box-shadow: ${light ? "0 20px 60px rgba(0,0,0,0.18)" : "0 40px 100px rgba(0,0,0,0.7), 0 0 0 1px rgba(212,168,90,0.06) inset"}; animation: fadeUp 0.24s cubic-bezier(.2,.7,.3,1); padding-bottom: env(safe-area-inset-bottom, 16px); }
-        @keyframes fadeUp { from { opacity:0; transform: translateY(18px) scale(0.97); } to { opacity:1; transform: none; } }
+        .modal-box { background: linear-gradient(180deg, ${C.surface} 0%, ${C.surface2} 100%); border: 1px solid ${C.border}; border-radius: 16px; width: 100%; max-width: min(98vw, 1100px); max-height: 96svh; overflow-y: auto; box-shadow: ${light ? "0 20px 60px rgba(0,0,0,0.18)" : "0 40px 100px rgba(0,0,0,0.7), 0 0 0 1px rgba(212,168,90,0.06) inset"}; animation: fadeUp 0.24s cubic-bezier(.2,.7,.3,1); padding-bottom: env(safe-area-inset-bottom, 16px); }
+        @keyframes fadeUp { from { opacity:0; transform: translateY(18px); } to { opacity:1; transform: none; } }
 
         @media (max-width: 600px) {
           .wine-card { font-size: 15px !important; }
