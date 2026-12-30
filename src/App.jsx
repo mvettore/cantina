@@ -1476,7 +1476,7 @@ export default function App() {
         .btn-danger:hover { background: rgba(180,60,60,0.15); color: #e09090; }
         .tab-btn { background: none; border: 1px solid transparent; cursor: pointer; padding: 5px 11px; border-radius: 20px; font-family: ${F.display}; font-size: 12px; letter-spacing: 1px; transition: all 0.18s; }
         .tab-btn:hover { color: ${C.gold}; }
-        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: flex; align-items: flex-end; justify-content: center; z-index: 200; padding-top: env(safe-area-inset-top, 44px); overflow: hidden; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+        .modal-overlay { position: fixed; inset: 0; background: ${light ? "rgba(20,20,20,0.45)" : "rgba(0,0,0,0.78)"}; display: flex; align-items: flex-end; justify-content: center; z-index: 200; padding-top: env(safe-area-inset-top, 44px); overflow: hidden; ${light ? "" : "backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);"} }
         @media (min-width: 600px) { .modal-overlay { align-items: center; padding: 8px; } }
         .modal-box { background: linear-gradient(180deg, ${C.surface} 0%, ${C.surface2} 100%); border: 1px solid ${C.border}; border-radius: 16px; width: 100%; max-width: min(98vw, 1100px); max-height: 96svh; overflow-y: auto; -webkit-overflow-scrolling: touch; box-shadow: ${light ? "0 20px 60px rgba(0,0,0,0.18)" : "0 40px 100px rgba(0,0,0,0.7), 0 0 0 1px rgba(212,168,90,0.06) inset"}; animation: fadeUp 0.24s cubic-bezier(.2,.7,.3,1); padding-bottom: env(safe-area-inset-bottom, 16px); }
         @keyframes fadeUp { from { opacity:0; transform: translateY(18px) scale(0.97); } to { opacity:1; transform: none; } }
@@ -2845,14 +2845,15 @@ export default function App() {
                   style={{
                     pointerEvents:"all",
                     margin:"12px 14px 0 0",
-                    background: light ? "rgba(255,255,255,0.85)" : "rgba(30,15,5,0.75)", border:`1px solid ${C.border}`,
+                    background: light ? "#fff" : "rgba(30,15,5,0.75)", border:`1px solid ${C.border}`,
                     borderRadius:"50%", width:42, height:42, cursor:"pointer",
                     color:C.textMuted, fontSize:18, lineHeight:1,
                     display:"flex", alignItems:"center", justifyContent:"center",
-                    backdropFilter:"blur(6px)", transition:"background 0.15s, color 0.15s",
+                    ...(light ? {} : { backdropFilter: "blur(6px)" }),
+                    transition:"background 0.15s, color 0.15s",
                   }}
-                  onMouseEnter={e=>{e.currentTarget.style.background = light ? "#fff" : "rgba(60,30,10,0.95)";e.currentTarget.style.color=C.gold;}}
-                  onMouseLeave={e=>{e.currentTarget.style.background = light ? "rgba(255,255,255,0.85)" : "rgba(30,15,5,0.75)";e.currentTarget.style.color=C.textMuted;}}
+                  onMouseEnter={e=>{e.currentTarget.style.background = light ? C.surface2 : "rgba(60,30,10,0.95)";e.currentTarget.style.color=C.gold;}}
+                  onMouseLeave={e=>{e.currentTarget.style.background = light ? "#fff" : "rgba(30,15,5,0.75)";e.currentTarget.style.color=C.textMuted;}}
                 >✕</button>
               </div>
 
@@ -2863,14 +2864,14 @@ export default function App() {
                   <div style={{height:180,overflow:"hidden",position:"relative",display:"flex",alignItems:"center",justifyContent:"center",background:C.surface2}}>
                     <img src={editing.photos[0]} alt={editing.name} onClick={()=>setLightboxPhoto(editing.photos[0])}
                       style={{maxHeight:"100%",maxWidth:"100%",objectFit:"contain",cursor:"zoom-in"}}/>
-                    <div style={{position:"absolute",inset:0,background:"linear-gradient(to bottom, transparent 40%, rgba(62,42,22,0.9) 100%)",pointerEvents:"none"}}/>
+                    {!light && <div style={{position:"absolute",inset:0,background:"linear-gradient(to bottom, transparent 40%, rgba(62,42,22,0.9) 100%)",pointerEvents:"none"}}/>}
                     <div style={{position:"absolute",bottom:10,left:0,right:0,display:"flex",justifyContent:"space-between",alignItems:"center",padding:"0 12px"}}>
                       <button onClick={()=>{
                         const updated={...editing,photos:[]};
                         saveWines(wines.map(w=>w.id===editing.id?updated:w));
                         setEditing(updated);showToast("Foto rimossa");
-                      }} style={{background:"rgba(0,0,0,0.55)",border:"1px solid rgba(255,255,255,0.2)",borderRadius:6,color:"rgba(255,255,255,0.7)",cursor:"pointer",padding:"4px 10px",fontSize:12,fontFamily:F.display,backdropFilter:"blur(4px)"}}>✕ rimuovi</button>
-                      <span style={{fontSize:11,color:"rgba(255,255,255,0.5)",fontFamily:F.display,letterSpacing:1}}>🔍 tocca per ingrandire</span>
+                      }} style={{background: light ? "rgba(0,0,0,0.72)" : "rgba(0,0,0,0.55)",border:"1px solid rgba(255,255,255,0.2)",borderRadius:6,color: light ? "#fff" : "rgba(255,255,255,0.7)",cursor:"pointer",padding:"4px 10px",fontSize:12,fontFamily:F.display,...(light ? {} : { backdropFilter:"blur(4px)" })}}>✕ rimuovi</button>
+                      <span style={{fontSize:11,color: light ? C.textFaint : "rgba(255,255,255,0.5)",fontFamily:F.display,letterSpacing:1}}>🔍 tocca per ingrandire</span>
                     </div>
                   </div>
                 ) : (
